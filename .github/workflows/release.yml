@@ -1,0 +1,55 @@
+name: Build and release Debian package
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-deb:
+    name: Build .deb
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install build and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev python3-pytest python3-rich
+
+      - name: Run unit tests
+        run: python3 -m pytest -v
+
+      - name: Build Debian package
+        run: |
+          chmod +x packaging/build-deb.sh
+          ./packaging/build-deb.sh
+
+      - name: Upload package artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dinstall-deb
+          path: dist/*.deb
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build-deb
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Debian packages
+        uses: actions/download-artifact@v4
+        with:
+          name: dinstall-deb
+          path: release-artifacts
+
+      - name: Attach packages to release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: dinstall ${{ github.ref_name }}
+          generate_release_notes: true
+          files: release-artifacts/*.deb

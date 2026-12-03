@@ -1,0 +1,72 @@
+[
+  {
+    "id": "dhcp-stack",
+    "name": "DHCP stack",
+    "description": "DHCP server, client tools, and network diagnostics",
+    "packages": {
+      "debian": ["kea-dhcp4-server", "isc-dhcp-client", "iproute2", "net-tools"],
+      "ubuntu": ["kea-dhcp4-server", "isc-dhcp-client", "iproute2", "net-tools"],
+      "fedora": ["kea", "dhcp-client", "iproute", "net-tools"],
+      "rhel": ["kea", "dhcp-client", "iproute", "net-tools"],
+      "arch": ["kea", "dhclient", "iproute2", "net-tools"],
+      "opensuse": ["kea", "dhcp-client", "iproute2", "net-tools"],
+      "default": ["kea", "dhcp-client", "iproute2", "net-tools"]
+    }
+  },
+  {
+    "id": "dns-server",
+    "name": "DNS server",
+    "description": "BIND name server and DNS query utilities",
+    "packages": {
+      "debian": ["bind9", "dnsutils"],
+      "ubuntu": ["bind9", "dnsutils"],
+      "fedora": ["bind", "bind-utils"],
+      "rhel": ["bind", "bind-utils"],
+      "arch": ["bind", "bind-tools"],
+      "opensuse": ["bind", "bind-utils"],
+      "default": ["bind", "bind-utils"]
+    }
+  },
+  {
+    "id": "net-tools",
+    "name": "Network diagnostics",
+    "description": "Packet capture, routing, interface, and network tools",
+    "packages": {
+      "debian": ["tcpdump", "traceroute", "mtr-tiny", "nmap", "ethtool"],
+      "ubuntu": ["tcpdump", "traceroute", "mtr-tiny", "nmap", "ethtool"],
+      "fedora": ["tcpdump", "traceroute", "mtr", "nmap", "ethtool"],
+      "rhel": ["tcpdump", "traceroute", "mtr", "nmap", "ethtool"],
+      "arch": ["tcpdump", "traceroute", "mtr", "nmap", "ethtool"],
+      "opensuse": ["tcpdump", "traceroute", "mtr", "nmap", "ethtool"],
+      "default": ["tcpdump", "traceroute", "mtr", "nmap", "ethtool"]
+    }
+  },
+  {
+    "id": "web-server",
+    "name": "Web server",
+    "description": "Nginx, curl, and automatic TLS certificate client",
+    "packages": {
+      "debian": ["nginx", "curl", "certbot"],
+      "ubuntu": ["nginx", "curl", "certbot"],
+      "fedora": ["nginx", "curl", "certbot"],
+      "rhel": ["nginx", "curl", "certbot"],
+      "arch": ["nginx", "curl", "certbot"],
+      "opensuse": ["nginx", "curl", "certbot"],
+      "default": ["nginx", "curl", "certbot"]
+    }
+  },
+  {
+    "id": "monitoring",
+    "name": "System monitoring",
+    "description": "Interactive system, disk, and network activity monitors",
+    "packages": {
+      "debian": ["htop", "vnstat", "iotop"],
+      "ubuntu": ["htop", "vnstat", "iotop"],
+      "fedora": ["htop", "vnstat", "iotop"],
+      "rhel": ["htop", "vnstat", "iotop"],
+      "arch": ["htop", "vnstat", "iotop"],
+      "opensuse": ["htop", "vnstat", "iotop"],
+      "default": ["htop", "vnstat", "iotop"]
+    }
+  }
+]

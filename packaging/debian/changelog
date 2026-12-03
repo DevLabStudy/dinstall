@@ -1,0 +1,6 @@
+dinstall (0.3.0-1) unstable; urgency=medium
+
+  * Add system detection, package manager adapters, bundles, TUI, and search.
+  * Add Debian package build and GitHub release workflow.
+
+ -- DevLabStudy <devlabstudy@devlabstudy.ovh>  Thu, 03 Dec 2026 18:00:00 +0100

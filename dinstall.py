@@ -1,167 +1,375 @@
 #!/usr/bin/env python3
-import os
+"""Cross-distribution package and bundle installer."""
+
+from __future__ import annotations
+
+import argparse
+import curses
+import json
 import sys
-import subprocess
-import platform
+from pathlib import Path
+from typing import Dict, List, Optional
 
-# Definicja inteligentnych grup pakietów z uwzględnieniem nowoczesnych standardów i dystrybucji
-SMART_BUNDLES = {
-    "dhcp": {
-        "name": "Nowoczesny Serwer DHCP (Kea DHCP)",
-        "description": "Instaluje nowoczesny serwer Kea DHCPv4 oraz narzędzia sieciowe",
-        "packages": {
-            "apt": ["kea-dhcp4-server", "net-tools", "dhcping"],
-            "dnf": ["kea-dhcp4", "net-tools", "dhcping"],
-            "pacman": ["kea", "net-tools", "dhcping"]
-        }
-    },
-    "dns-bind": {
-        "name": "Serwer DNS (BIND9)",
-        "description": "Pełna instalacja i konfiguracja serwera nazw BIND",
-        "packages": {
-            "apt": ["bind9", "bind9utils", "dnsutils"],
-            "dnf": ["bind", "bind-utils"],
-            "pacman": ["bind", "dnsutils"]
-        }
-    },
-    "network-tools": {
-        "name": "Zaawansowany Toolkit Sieciowy",
-        "description": "Nmap, tcpdump, traceroute, iperf3, curl, netcat",
-        "packages": {
-            "apt": ["nmap", "tcpdump", "traceroute", "iperf3", "curl", "netcat-traditional"],
-            "dnf": ["nmap", "tcpdump", "traceroute", "iperf3", "curl", "nmap-ncat"],
-            "pacman": ["nmap", "tcpdump", "traceroute", "iperf3", "curl", "gnu-netcat"]
-        }
-    },
-    "web-stack": {
-        "name": "Stos Webowy (Nginx + PHP + MariaDB)",
-        "description": "Podstawowe środowisko pod serwery www i panele",
-        "packages": {
-            "apt": ["nginx", "mariadb-server", "php-fpm", "php-mysql"],
-            "dnf": ["nginx", "mariadb-server", "php-fpm", "php-mysqlnd"],
-            "pacman": ["nginx", "mariadb", "php", "php-fpm"]
-        }
+from detect import detect_system
+from package_manager import InstallReport, PackageManager, PackageResult
+
+try:
+    from rich.console import Console
+    from rich.table import Table
+except ImportError:
+    Console = None
+    Table = None
+
+
+MANAGERS = ("apt", "dnf", "yum", "pacman", "zypper")
+
+
+def load_bundles(path: Optional[Path] = None) -> List[Dict[str, object]]:
+    data_path = path or Path(__file__).with_name("bundles.json")
+    with data_path.open("r", encoding="utf-8") as bundle_file:
+        bundles = json.load(bundle_file)
+    if not isinstance(bundles, list):
+        raise ValueError("bundles.json must contain a list.")
+    for bundle in bundles:
+        if not all(key in bundle for key in ("id", "name", "description", "packages")):
+            raise ValueError("Every bundle needs id, name, description, and packages.")
+    return bundles
+
+
+def bundle_packages(bundle: Dict[str, object], distro_id: str, manager: str) -> List[str]:
+    package_map = bundle["packages"]
+    if not isinstance(package_map, dict):
+        raise ValueError("Bundle package mapping must be an object.")
+    if distro_id in package_map:
+        return list(package_map[distro_id])
+
+    family_keys = {
+        "apt": ("debian", "ubuntu"),
+        "dnf": ("fedora", "rhel"),
+        "yum": ("fedora", "rhel"),
+        "pacman": ("arch",),
+        "zypper": ("opensuse",),
     }
-}
+    for family in family_keys.get(manager, ()):
+        if family in package_map:
+            return list(package_map[family])
+    return list(package_map.get("default", []))
 
-def check_root():
-    if os.geteuid() != 0:
-        print("\033[91m[!] Błąd: Uruchom program z uprawnieniami root (sudo python3 dinstall.py).\033[0m")
-        sys.exit(1)
 
-def detect_manager():
-    if os.path.exists("/usr/bin/apt") or os.path.exists("/bin/apt"):
-        return "apt"
-    elif os.path.exists("/usr/bin/dnf") or os.path.exists("/bin/dnf"):
-        return "dnf"
-    elif os.path.exists("/usr/bin/pacman"):
-        return "pacman"
-    elif os.path.exists("/usr/bin/zypper"):
-        return "zypper"
-    return "unknown"
+def display_system(system: Dict[str, object]) -> None:
+    manager = system.get("manager") or "nieznany menedżer"
+    print("Wykryto: {} ({}).".format(system["distro_pretty"], manager))
 
-def get_os_info():
+
+def select_manager(system: Dict[str, object]) -> Optional[str]:
+    display_system(system)
+    manager = system.get("manager")
+    answer = input("Zatwierdź [Enter] lub wybierz ręcznie z listy [m]: ").strip().lower()
+    if answer != "m":
+        return manager if isinstance(manager, str) else None
+
+    print("Dostępne menedżery: " + ", ".join(MANAGERS))
+    selected = input("Wpisz menedżer pakietów: ").strip().lower()
+    if selected not in MANAGERS:
+        print("Nieobsługiwany menedżer pakietów.", file=sys.stderr)
+        return None
+    return selected
+
+
+def create_manager(system: Dict[str, object], manager_name: Optional[str] = None) -> PackageManager:
+    name = manager_name or system.get("manager")
+    if not isinstance(name, str) or name not in MANAGERS:
+        raise RuntimeError("Nie wykryto obsługiwanego menedżera pakietów.")
+    return PackageManager(
+        name,
+        sudo_cmd=list(system.get("sudo_cmd", [])),
+        distro_id=str(system.get("distro_id", "")),
+    )
+
+
+def print_results(results: List[PackageResult]) -> None:
+    if not results:
+        print("Brak wyników.")
+        return
+    if Console and Table:
+        table = Table(title="Wyniki wyszukiwania")
+        table.add_column("Pakiet", style="cyan")
+        table.add_column("Status")
+        table.add_column("Opis")
+        for package in results:
+            table.add_row(
+                package.name,
+                "[green]zainstalowany[/green]" if package.installed else "nie",
+                package.description,
+            )
+        Console().print(table)
+        return
+    print("{:<36} {:<12} {}".format("PAKIET", "STATUS", "OPIS"))
+    print("-" * 100)
+    for package in results:
+        status = "zainstalowany" if package.installed else "nie"
+        print("{:<36} {:<12} {}".format(package.name[:35], status, package.description))
+
+
+def print_report(report: InstallReport) -> None:
+    if Console:
+        console = Console()
+        console.print("\n[bold]Raport instalacji:[/bold]")
+        console.print("[green]Zainstalowane:[/green] {}".format(", ".join(report.installed) or "brak"))
+        console.print("[yellow]Pominięte:[/yellow] {}".format(", ".join(report.skipped) or "brak"))
+        console.print("[red]Błędy:[/red] {}".format(", ".join(report.errors) or "brak"))
+        if report.interrupted:
+            console.print("[yellow]Przerwano; ukończone pakiety pozostają zainstalowane.[/yellow]")
+        return
+    print("\nRaport instalacji:")
+    print("  Zainstalowane: {}".format(", ".join(report.installed) or "brak"))
+    print("  Pominięte:     {}".format(", ".join(report.skipped) or "brak"))
+    print("  Błędy:         {}".format(", ".join(report.errors) or "brak"))
+    if report.interrupted:
+        print("  Przerwano przez użytkownika; powyżej podano ukończone pakiety.")
+
+
+def safe_addstr(screen, y: int, x: int, text: str, attr: int = 0) -> None:
+    height, width = screen.getmaxyx()
+    if 0 <= y < height and x < width:
+        try:
+            screen.addnstr(y, x, text, max(0, width - x - 1), attr)
+        except curses.error:
+            pass
+
+
+def add_highlighted(screen, y: int, text: str, query: str, attr: int = 0) -> None:
+    folded_parts = []
+    original_positions = []
+    for position, character in enumerate(text):
+        folded = character.casefold()
+        folded_parts.append(folded)
+        original_positions.extend([position] * len(folded))
+    folded_text = "".join(folded_parts)
+    folded_query = query.casefold()
+    match_at = folded_text.find(folded_query) if folded_query else -1
+    if match_at < 0:
+        safe_addstr(screen, y, 0, text, attr)
+        return
+
+    start = original_positions[match_at]
+    end = original_positions[match_at + len(folded_query) - 1] + 1
+    before = text[:start]
+    matched = text[start:end]
+    after = text[end:]
+    safe_addstr(screen, y, 0, before, attr)
+    safe_addstr(screen, y, len(before), matched, attr | curses.A_BOLD | curses.A_UNDERLINE)
+    safe_addstr(screen, y, len(before) + len(matched), after, attr)
+
+
+def prompt_text(screen, label: str) -> str:
+    height, width = screen.getmaxyx()
+    safe_addstr(screen, height - 2, 0, label[: max(0, width - 2)])
+    curses.echo()
+    curses.curs_set(1)
     try:
-        with open("/etc/os-release") as f:
-            lines = f.readlines()
-            for line in lines:
-                if line.startswith("PRETTY_NAME="):
-                    return line.split("=")[1].strip().strip('"')
-    except:
-        return platform.system()
+        value = screen.getstr(height - 2, min(len(label), max(0, width - 2)), max(1, width - len(label) - 2))
+        return value.decode("utf-8", errors="replace").strip()
+    except curses.error:
+        return ""
+    finally:
+        curses.noecho()
+        curses.curs_set(0)
 
-def install_packages(package_list):
-    manager = detect_manager()
-    if not package_list:
-        print("[!] Brak pakietów do instalacji.")
+
+def render_bundle_screen(screen, bundles, selected, cursor, system) -> None:
+    screen.erase()
+    height, width = screen.getmaxyx()
+    safe_addstr(screen, 0, 0, "dinstall — {} ({})".format(system["distro_pretty"], system["manager"] or "brak menedżera"), curses.A_BOLD)
+    safe_addstr(screen, 1, 0, "↑/↓ nawiguj   spacja zaznacz   Enter instaluj   s wyszukaj   q wyjdź")
+
+    visible_count = max(0, height - 6)
+    start = max(0, min(cursor - visible_count + 1, len(bundles) - visible_count))
+    for row, index in enumerate(range(start, min(len(bundles), start + visible_count)), start=3):
+        bundle = bundles[index]
+        marker = "[x]" if bundle["id"] in selected else "[ ]"
+        attr = curses.A_REVERSE if index == cursor else curses.A_NORMAL
+        safe_addstr(screen, row, 0, "{} {} — {}".format(marker, bundle["name"], bundle["description"]), attr)
+    safe_addstr(screen, height - 2, 0, "{} zestawów zaznaczono".format(len(selected)))
+    screen.refresh()
+
+
+def render_search_screen(screen, results, selected, cursor, query) -> None:
+    screen.erase()
+    height, width = screen.getmaxyx()
+    safe_addstr(screen, 0, 0, "Wyszukiwanie: {}".format(query), curses.A_BOLD)
+    safe_addstr(screen, 1, 0, "↑/↓ nawiguj   spacja zaznacz   Enter instaluj   s nowe szukanie   q powrót")
+    visible_count = max(0, height - 5)
+    start = max(0, min(cursor - visible_count + 1, len(results) - visible_count))
+    for row, index in enumerate(range(start, min(len(results), start + visible_count)), start=3):
+        package = results[index]
+        marker = "[x]" if package.name in selected else "[ ]"
+        status = "zainstalowany" if package.installed else "nie"
+        line = "{} {:<30} {:<13} {}".format(marker, package.name, status, package.description)
+        attr = curses.A_REVERSE if index == cursor else curses.A_NORMAL
+        add_highlighted(screen, row, line, query, attr)
+    safe_addstr(screen, height - 2, 0, "{} pakietów zaznaczono".format(len(selected)))
+    screen.refresh()
+
+
+def install_outside_curses(screen, manager: PackageManager, packages: List[str]) -> InstallReport:
+    curses.def_prog_mode()
+    curses.endwin()
+
+    def show_progress(index: int, total: int, package: str, state: str) -> None:
+        print("[{}/{}] {} — {}".format(index, total, package, state), flush=True)
+
+    try:
+        report = manager.install(packages, progress=show_progress)
+        print_report(report)
+    except KeyboardInterrupt:
+        report = InstallReport(installed=[], errors=[], skipped=[], interrupted=True)
+        print_report(report)
+    input("\nNaciśnij Enter, aby wrócić do menu...")
+    curses.reset_prog_mode()
+    screen.clear()
+    screen.refresh()
+    return report
+
+
+def run_search_ui(screen, manager: PackageManager) -> None:
+    query = prompt_text(screen, "Fraza do wyszukania: ")
+    if not query:
+        return
+    try:
+        results = manager.search(query)
+    except (RuntimeError, OSError, ValueError) as error:
+        curses.endwin()
+        print("Błąd wyszukiwania: {}".format(error))
+        input("Naciśnij Enter, aby wrócić...")
+        curses.reset_prog_mode()
         return
 
-    if manager == "apt":
-        subprocess.run(["apt", "update"])
-        cmd = ["apt", "install", "-y"] + package_list
-    elif manager == "dnf":
-        cmd = ["dnf", "install", "-y"] + package_list
-    elif manager == "pacman":
-        cmd = ["pacman", "-Syu", "--noconfirm"] + package_list
-    elif manager == "zypper":
-        cmd = ["zypper", "install", "-y"] + package_list
-    else:
-        print("[!] Nieobsługiwany menedżer pakietów.")
-        return
-
-    print(f"\n[*] Uruchamiam instalację poleceniem: {' '.join(cmd)}")
-    subprocess.run(cmd)
-
-def search_packages(query):
-    manager = detect_manager()
-    print(f"\n[*] Wyszukiwanie pakietów dla zapytania: '{query}'...")
-    
-    if manager == "apt":
-        subprocess.run(["apt-cache", "search", query])
-    elif manager == "dnf":
-        subprocess.run(["dnf", "search", query])
-    elif manager == "pacman":
-        subprocess.run(["pacman", "-Ss", query])
-    elif manager == "zypper":
-        subprocess.run(["zypper", "search", query])
-    else:
-        print("[!] Wyszukiwanie niedostępne dla tego systemu.")
-
-def main_menu():
-    check_root()
-    manager = detect_manager()
-    os_name = get_os_info()
-
+    selected = set()
+    cursor = 0
     while True:
-        os.system('clear' if os.name == 'posix' else 'cls')
-        print("==================================================")
-        print("          DINSTALL - Linux Package Hub            ")
-        print("==================================================")
-        print(f" System: {os_name}")
-        print(f" Wykryty menedżer pakietów: {manager.upper()}")
-        print("==================================================")
-        print(" [1] Wybierz inteligentny pakiet / zestaw (Bundle)")
-        print(" [2] Wyszukaj i zainstaluj pakiet z repozytorium")
-        print(" [3] Wyjdź")
-        print("==================================================")
-        
-        choice = input("Wybierz opcję (1-3): ").strip()
+        render_search_screen(screen, results, selected, cursor, query)
+        key = screen.getch()
+        if key in (curses.KEY_UP, ord("k")):
+            cursor = max(0, cursor - 1)
+        elif key in (curses.KEY_DOWN, ord("j")):
+            cursor = min(max(0, len(results) - 1), cursor + 1)
+        elif key == ord(" "):
+            if results:
+                name = results[cursor].name
+                if name in selected:
+                    selected.remove(name)
+                else:
+                    selected.add(name)
+        elif key in (curses.KEY_ENTER, 10, 13):
+            if selected:
+                ordered_packages = [package.name for package in results if package.name in selected]
+                install_outside_curses(screen, manager, ordered_packages)
+                return
+        elif key == ord("s"):
+            return run_search_ui(screen, manager)
+        elif key in (ord("q"), 27):
+            return
 
-        if choice == "1":
-            print("\n--- DOSTĘPNE ZESTAWY INTELIGENTNE ---")
-            keys = list(SMART_BUNDLES.keys())
-            for idx, key in enumerate(keys, 1):
-                bundle = SMART_BUNDLES[key]
-                print(f" [{idx}] {bundle['name']} - {bundle['description']}")
-            print(f" [{len(keys)+1}] Powrót do menu głównego")
-            
-            b_choice = input("\nWybierz zestaw: ").strip()
-            if b_choice.isdigit():
-                b_idx = int(b_choice) - 1
-                if 0 <= b_idx < len(keys):
-                    selected_key = keys[b_idx]
-                    bundle_data = SMART_BUNDLES[selected_key]
-                    pkgs = bundle_data["packages"].get(manager, [])
-                    print(f"\n[+] Wybrano zestaw: {bundle_data['name']}")
-                    print(f"[+] Pakiety do instalacji: {', '.join(pkgs)}")
-                    confirm = input("Czy chcesz kontynuować instalację? (t/n): ").strip().lower()
-                    if confirm == 't':
-                        install_packages(pkgs)
-                        input("\nNaciśnij Enter, aby kontynuować...")
-        
-        elif choice == "2":
-            query = input("\nPodaj nazwę pakietu lub frazę do wyszukania: ").strip()
-            if query:
-                search_packages(query)
-                print("\n")
-                pkg_to_install = input("Wpisz nazwę pakietu do instalacji (lub zostaw puste, aby wrócić): ").strip()
-                if pkg_to_install:
-                    install_packages([pkg_to_install])
-            input("\nNaciśnij Enter, aby kontynuować...")
 
-        elif choice == "3":
-            print("\nDo zobaczenia!")
-            sys.exit(0)
+def run_tui(system: Dict[str, object], manager: PackageManager) -> None:
+    bundles = load_bundles()
+
+    def menu(screen):
+        curses.curs_set(0)
+        screen.keypad(True)
+        selected = set()
+        cursor = 0
+        while True:
+            render_bundle_screen(screen, bundles, selected, cursor, system)
+            key = screen.getch()
+            if key in (curses.KEY_UP, ord("k")):
+                cursor = max(0, cursor - 1)
+            elif key in (curses.KEY_DOWN, ord("j")):
+                cursor = min(max(0, len(bundles) - 1), cursor + 1)
+            elif key == ord(" "):
+                if bundles:
+                    bundle_id = bundles[cursor]["id"]
+                    if bundle_id in selected:
+                        selected.remove(bundle_id)
+                    else:
+                        selected.add(bundle_id)
+            elif key in (curses.KEY_ENTER, 10, 13):
+                package_names = []
+                by_id = {bundle["id"]: bundle for bundle in bundles}
+                for bundle in bundles:
+                    bundle_id = bundle["id"]
+                    if bundle_id not in selected:
+                        continue
+                    package_names.extend(
+                        bundle_packages(by_id[bundle_id], str(system["distro_id"]), manager.manager)
+                    )
+                if package_names:
+                    install_outside_curses(screen, manager, list(dict.fromkeys(package_names)))
+                    selected.clear()
+            elif key == ord("s"):
+                run_search_ui(screen, manager)
+            elif key in (ord("q"), 27):
+                return
+
+    curses.wrapper(menu)
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="dinstall",
+        description="Interaktywny instalator pakietów i zestawów dla Linuksa.",
+    )
+    commands = parser.add_subparsers(dest="command")
+    commands.add_parser("detect", help="wykryj dystrybucję i menedżer")
+    search_parser = commands.add_parser("search", help="wyszukaj pakiet")
+    search_parser.add_argument("query", nargs="+")
+    install_parser = commands.add_parser("install", help="zainstaluj pakiety")
+    install_parser.add_argument("packages", nargs="+")
+    info_parser = commands.add_parser("info", help="pokaż szczegóły pakietu")
+    info_parser.add_argument("package")
+    args = parser.parse_args(argv)
+
+    system = detect_system()
+    if args.command == "detect":
+        display_system(system)
+        return 0 if system.get("manager") else 1
+
+    if args.command is not None:
+        try:
+            manager = create_manager(system)
+            if args.command == "search":
+                print_results(manager.search(" ".join(args.query)))
+                return 0
+            if args.command == "info":
+                print(manager.info(args.package))
+                return 0
+            report = manager.install(
+                args.packages,
+                progress=lambda i, total, name, state: print(
+                    "[{}/{}] {} — {}".format(i, total, name, state)
+                ),
+            )
+            print_report(report)
+            return 130 if report.interrupted else (1 if report.errors else 0)
+        except (RuntimeError, OSError, ValueError) as error:
+            print("dinstall: {}".format(error), file=sys.stderr)
+            return 1
+
+    try:
+        manager_name = select_manager(system)
+        if manager_name is None:
+            return 1
+        manager = create_manager(system, manager_name)
+        run_tui(system, manager)
+    except KeyboardInterrupt:
+        print("\nPrzerwano. Zainstalowane pakiety powyżej pozostają bez zmian.")
+        return 130
+    except (curses.error, RuntimeError, OSError, ValueError) as error:
+        print("dinstall: {}".format(error), file=sys.stderr)
+        return 1
+    return 0
+
 
 if __name__ == "__main__":
-    main_menu()
+    raise SystemExit(main())

@@ -1,0 +1,10 @@
+Package: dinstall
+Version: 0.3.0-1
+Section: admin
+Priority: optional
+Architecture: all
+Depends: python3 (>= 3.9), python3-rich, apt
+Maintainer: DevLabStudy <devlabstudy@devlabstudy.ovh>
+Description: Cross-distribution package and bundle installer
+ Interactive terminal interface for searching and installing Linux packages
+ and curated network and homelab bundles.

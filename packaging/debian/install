@@ -1,0 +1,5 @@
+dinstall.py usr/lib/dinstall
+detect.py usr/lib/dinstall
+package_manager.py usr/lib/dinstall
+bundles.json usr/lib/dinstall
+packaging/dinstall-wrapper usr/bin/dinstall
