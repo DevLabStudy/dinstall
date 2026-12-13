@@ -24,7 +24,7 @@ except ImportError:
 
 
 MANAGERS = ("apt", "dnf", "yum", "pacman", "zypper")
-VERSION = "2.0.6"
+VERSION = "2.1.0"
 
 
 def configure_portable_data_dir(appimage_path: Optional[str]) -> Path:
@@ -358,6 +358,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--version", action="version", version="dinstall {}".format(VERSION))
     parser.add_argument("--install-wizard", action="store_true", help="uruchom kreator instalacji")
     parser.add_argument("--uninstall", action="store_true", help="usuń instalację systemową dinstall")
+    parser.add_argument("--check-update", action="store_true", help="sprawdź dostępność nowej wersji")
+    parser.add_argument("--update", action="store_true", help="pobierz i zainstaluj najnowszą wersję")
     commands = parser.add_subparsers(dest="command")
     commands.add_parser("detect", help="wykryj dystrybucję i menedżer")
     search_parser = commands.add_parser("search", help="wyszukaj pakiet")
@@ -367,6 +369,54 @@ def main(argv: Optional[List[str]] = None) -> int:
     info_parser = commands.add_parser("info", help="pokaż szczegóły pakietu")
     info_parser.add_argument("package")
     args = parser.parse_args(argv)
+
+    if args.check_update:
+        from updater import check_for_update
+
+        info = check_for_update(VERSION, force=True)
+        if info is None:
+            print("dinstall: nie udało się sprawdzić aktualizacji.", file=sys.stderr)
+            return 1
+        print(f"Aktualna wersja: {VERSION}")
+        print(f"Najnowsza wersja: {info.version} ({info.tag_name})")
+        if info.update_available:
+            print("Dostępna nowa wersja!")
+            if info.body:
+                print("\nLista zmian:\n" + info.body)
+        else:
+            print("Używasz najnowszej wersji.")
+        return 0
+
+    if args.update:
+        from updater import check_for_update, perform_update
+
+        info = check_for_update(VERSION, force=True)
+        if info is None:
+            print("dinstall: nie udało się sprawdzić aktualizacji.", file=sys.stderr)
+            return 1
+        if not info.update_available:
+            print(f"dinstall {VERSION} jest już aktualny.")
+            return 0
+        print(f"Aktualizowanie dinstall {VERSION} -> {info.version}...")
+
+        def _cli_progress(downloaded: int, total: int) -> None:
+            if total > 0:
+                pct = min(100, int(downloaded * 100 / total))
+                bar = "#" * (pct // 5) + "-" * (20 - pct // 5)
+                print(f"\r[{bar}] {pct}%", end="", flush=True)
+
+        try:
+            perform_update(
+                info,
+                use_pkexec=False,
+                progress_callback=_cli_progress,
+                log_callback=lambda msg: print(f"\n{msg.strip()}"),
+            )
+            print("\nAktualizacja zakończona pomyślnie.")
+            return 0
+        except (OSError, RuntimeError, ValueError) as error:
+            print(f"\ndinstall: {error}", file=sys.stderr)
+            return 1
 
     if args.uninstall:
         try:

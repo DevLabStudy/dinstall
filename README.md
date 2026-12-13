@@ -5,11 +5,11 @@ systemowymi menedżerami APT, DNF, YUM, Pacman i Zypper. W środowisku graficzny
 uruchamia nowoczesny interfejs GTK 3; w terminalu zachowuje dotychczasowe TUI
 i polecenia CLI. Strona projektu: <https://dinstall.devlabstudy.ovh/>.
 
-## Wydanie v2.0.6
+## Wydanie v2.1.0
 
-Wersja 2.0.6 naprawia wyszukiwarkę w GUI (katalog lokalny, bundle oraz asynchroniczne `apt-cache search` z debounce) i wprowadza nowoczesny ciemny motyw GTK 3 spójny ze stroną `dinstall.devlabstudy.ovh`. Wcześniejsze poprawki `Gtk.ListBox`, katalogu danych portable, zgodności `libexpat` w AppImage na Debianie 12 oraz integracji `pkexec` pozostają zachowane. Wydanie publikuje trzy pliki: `dinstall-x86_64.AppImage`, `dinstall_amd64.deb` oraz `SHA256SUMS.txt`. Szczegóły i najnowsze pobrania: <https://dinstall.devlabstudy.ovh/>.
+Wersja 2.1.0 wprowadza pełny system automatycznych aktualizacji (`updater.py`) dla paczek `.deb` i `AppImage` (weryfikacja `SHA256`, cache 6h, flagi CLI `--check-update` i `--update` oraz baner aktualizacji w GUI GTK 3). Wydanie publikuje trzy pliki: `dinstall-x86_64.AppImage`, `dinstall_amd64.deb` oraz `SHA256SUMS.txt`. Szczegóły i najnowsze pobrania: <https://dinstall.devlabstudy.ovh/>.
 
-1. AppImage: pobierz z [GitHub Releases](https://github.com/DevLabStudy/dinstall/releases/tag/v2.0.6),
+1. AppImage: pobierz z [GitHub Releases](https://github.com/DevLabStudy/dinstall/releases/tag/v2.1.0),
    uruchom `chmod +x dinstall-x86_64.AppImage`, a następnie kliknij plik.
    Kreator umożliwia integrację z menu lub pojedyncze uruchomienie portable.
    Tryb portable możesz też wymusić flagą `--portable`; dane trafiają obok
@@ -27,9 +27,9 @@ na GitHub Releases.
 
 ## Historia wersji (Changelog)
 
+- **v2.1.0** (2026-12-13): System automatycznych aktualizacji (Self-Update) w CLI (`--check-update`, `--update`) i GUI (baner powiadomień, „Co nowego?”, „Aktualizuj teraz”) z weryfikacją SHA256.
 - **v2.0.6** (2026-12-13): Nowoczesny ciemny motyw GTK 3 (`#090d16` / `#131c2e` / `#4ade80`), naprawa wyszukiwarki GUI (katalog, bundle, asynchroniczne `apt-cache search`), ikona czyszczenia pola oraz badge `APT` / `BUNDLE` / `ZAINSTALOWANO`.
 - **v2.0.5** (2026-12-13): Poprawka inicjalizacji i odstępów `Gtk.ListBox` w GTK 3 oraz headless test startu GUI.
-- **v2.0.4** (2026-12-13): Przekierowanie katalogów XDG w trybie `--portable` dla AppImage oraz poprawka uruchamiania GUI.
 
 Pełna lista zmian znajduje się w pliku [CHANGELOG.md](CHANGELOG.md) oraz w zakładce [GitHub Releases](https://github.com/DevLabStudy/dinstall/releases).
 

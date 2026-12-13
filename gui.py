@@ -18,6 +18,7 @@ from gi.repository import GLib, Gtk
 
 from package_manager import InstallReport, PackageManager
 from system_integration import request as request_system_action
+from updater import check_for_update, perform_update
 
 
 CATEGORIES = [
@@ -98,6 +99,13 @@ entry:focus, searchentry:focus {
     border-color: #4ade80;
     box-shadow: 0 0 0 1px #4ade80;
 }
+.update-banner {
+    background-color: #131c2e;
+    border: 1px solid #4ade80;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin: 12px 16px 0 16px;
+}
 """
 
 
@@ -144,6 +152,7 @@ class DInstallWindow(Gtk.Window):
         self._build_ui()
         self._render_cards()
         threading.Thread(target=self._refresh_installed, daemon=True).start()
+        threading.Thread(target=self._check_updates_bg, daemon=True).start()
 
     def _load_catalog(self) -> None:
         manager_name = str(self.system.get("manager") or "")
@@ -204,6 +213,24 @@ class DInstallWindow(Gtk.Window):
         self.search.connect("activate", self._on_search_activate)
         header.pack_end(self.search, False, False, 0)
         shell.pack_start(header, False, False, 0)
+
+        self._available_update = None
+        self.update_revealer = Gtk.Revealer()
+        self.update_revealer.set_transition_type(Gtk.RevealerTransitionType.SLIDE_DOWN)
+        update_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        update_box.get_style_context().add_class("update-banner")
+        self.update_label = Gtk.Label(xalign=0)
+        self.update_label.get_style_context().add_class("status")
+        update_box.pack_start(self.update_label, True, True, 0)
+        whats_new_btn = Gtk.Button(label="Co nowego?")
+        whats_new_btn.connect("clicked", self._show_release_notes)
+        update_box.pack_start(whats_new_btn, False, False, 0)
+        self.update_now_btn = Gtk.Button(label="Aktualizuj teraz")
+        self.update_now_btn.get_style_context().add_class("install")
+        self.update_now_btn.connect("clicked", self._start_self_update)
+        update_box.pack_start(self.update_now_btn, False, False, 0)
+        self.update_revealer.add(update_box)
+        shell.pack_start(self.update_revealer, False, False, 0)
 
         body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
         shell.pack_start(body, True, True, 0)
@@ -492,6 +519,60 @@ class DInstallWindow(Gtk.Window):
         buffer.insert(buffer.get_end_iter(), text)
         mark = buffer.create_mark(None, buffer.get_end_iter(), False)
         self.log_view.scroll_to_mark(mark, 0.0, True, 0.0, 1.0)
+
+    def _check_updates_bg(self) -> None:
+        current_version = str(self.system.get("version") or "2.1.0")
+        info = check_for_update(current_version, force=False)
+        if info and info.update_available:
+            GLib.idle_add(self._show_update_banner, info)
+
+    def _show_update_banner(self, info) -> bool:
+        self._available_update = info
+        self.update_label.set_text(f"Dostępna aktualizacja dinstall v{info.version}")
+        self.update_revealer.set_reveal_child(True)
+        return False
+
+    def _show_release_notes(self, *_args) -> None:
+        if not self._available_update:
+            return
+        dialog = Gtk.MessageDialog(
+            transient_for=self,
+            flags=0,
+            message_type=Gtk.MessageType.INFO,
+            buttons=Gtk.ButtonsType.OK,
+            text=f"Co nowego w dinstall v{self._available_update.version}",
+        )
+        dialog.format_secondary_text(self._available_update.body or "Brak dodatkowego opisu zmian.")
+        dialog.run()
+        dialog.destroy()
+
+    def _start_self_update(self, *_args) -> None:
+        if not self._available_update or self.busy:
+            return
+        self.busy = True
+        self.update_now_btn.set_sensitive(False)
+        self.log_revealer.set_reveal_child(True)
+        self.progress.set_fraction(0)
+        GLib.timeout_add(100, self._pulse_progress)
+        threading.Thread(target=self._run_self_update, daemon=True).start()
+
+    def _run_self_update(self) -> None:
+        try:
+            perform_update(
+                self._available_update,
+                use_pkexec=True,
+                log_callback=lambda msg: GLib.idle_add(self._append_log, msg),
+            )
+            GLib.idle_add(self._append_log, "Aktualizacja zakończona pomyślnie. Uruchom ponownie aplikację.\n")
+        except (OSError, RuntimeError, ValueError) as error:
+            GLib.idle_add(self._append_log, f"Błąd aktualizacji: {error}\n")
+        finally:
+            GLib.idle_add(self._finish_self_update)
+
+    def _finish_self_update(self) -> bool:
+        self.busy = False
+        self.update_now_btn.set_sensitive(True)
+        return False
 
     def _refresh_installed(self) -> None:
         for item in self.entries:

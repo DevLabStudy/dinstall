@@ -2,6 +2,14 @@
 
 Wszystkie istotne zmiany w projekcie **dinstall** są dokumentowane w tym pliku.
 
+## [v2.1.0] — 2026-12-13
+
+### Nowości
+- Dodano system automatycznych aktualizacji (`updater.py`) odpytujący GitHub Releases API z cache w `~/.cache/dinstall/update_check.json` (TTL 6h) oraz weryfikacją sumy kontrolnej `SHA256`.
+- Obsługa aktualizacji zarówno dla instalacji systemowej `.deb` (`pkexec` / `sudo`), jak i `AppImage` (podmiana pliku z kopią zapasową `.bak` i restartem).
+- Dodano flagi CLI `--check-update` oraz `--update` (z paskiem postępu w terminalu) w `dinstall.py`.
+- Dodano sprawdzanie aktualizacji w tle w GUI (`gui.py`) wraz z miętowym banerem powiadomień, oknem **„Co nowego?”** i przyciskiem **„Aktualizuj teraz”**.
+
 ## [v2.0.6] — 2026-12-13
 
 ### Interfejs / UX
