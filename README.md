@@ -5,17 +5,21 @@ systemowymi menedżerami APT, DNF, YUM, Pacman i Zypper. W środowisku graficzny
 uruchamia nowoczesny interfejs GTK 3; w terminalu zachowuje dotychczasowe TUI
 i polecenia CLI. Strona projektu: <https://dinstall.devlabstudy.ovh/>.
 
-## Wydanie v2.0.1
+## Wydanie v2.0.4
 
-Wersja 2.0.1 naprawia zgodność bibliotek Pythona w AppImage na Debianie 12,
-integrację obrazu FUSE przez PolicyKit oraz instalator sieciowy. Zachowuje
+Wersja 2.0.4 naprawia katalog danych trybu portable i uruchamianie GUI
+po instalacji AppImage. Wcześniejsze poprawki zgodności bibliotek Pythona,
+integracji FUSE przez PolicyKit i instalatora sieciowego pozostają zachowane.
 GUI GTK 3, CLI/TUI, kreator AppImage i deinstalację systemową. Wydanie publikuje trzy
 pliki: `dinstall-x86_64.AppImage`, `dinstall_amd64.deb` oraz `SHA256SUMS.txt`.
 Szczegóły i najnowsze pobrania: <https://dinstall.devlabstudy.ovh/>.
 
-1. AppImage: pobierz z [GitHub Releases](https://github.com/DevLabStudy/dinstall/releases/tag/v2.0.1),
+1. AppImage: pobierz z [GitHub Releases](https://github.com/DevLabStudy/dinstall/releases/tag/v2.0.4),
    uruchom `chmod +x dinstall-x86_64.AppImage`, a następnie kliknij plik.
    Kreator umożliwia integrację z menu lub pojedyncze uruchomienie portable.
+   Tryb portable możesz też wymusić flagą `--portable`; dane trafiają obok
+   AppImage do `dinstall-data/` lub, gdy katalog nie jest zapisywalny, do
+   `~/.config/dinstall/`.
 2. Debian/Ubuntu: pobierz `dinstall_amd64.deb` i uruchom
    `sudo apt install ./dinstall_amd64.deb`.
 3. Serwery headless: użyj
@@ -23,7 +27,7 @@ Szczegóły i najnowsze pobrania: <https://dinstall.devlabstudy.ovh/>.
 
 Sumy plików wydania sprawdzisz przez `sha256sum -c SHA256SUMS.txt`. Wydanie
 można odtworzyć z repozytorium poleceniami `./packaging/build-deb.sh` i
-`./scripts/build-appimage.sh`; tag `v2.0.1` uruchamia oba buildy i publikację
+`./scripts/build-appimage.sh`; tag `v2.0.4` uruchamia oba buildy i publikację
 na GitHub Releases.
 
 ## Podgląd GUI
@@ -162,7 +166,7 @@ i `SHA256SUMS.txt`.
 
 Artefakty pojawią się w `dist/`:
 
-- `dinstall_2.0.1_all.deb` — wersjonowany pakiet,
+- `dinstall_2.0.4_all.deb` — wersjonowany pakiet,
 - `dinstall_amd64.deb` — paczka dla użytkowników Debiana/Ubuntu,
 - `dinstall_latest_all.deb` — zgodna wstecz nazwa dla instalatora,
 - `dinstall-x86_64.AppImage` i `dinstall-x86_64.AppImage.sha256`.

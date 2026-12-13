@@ -8,6 +8,7 @@ import curses
 import json
 import os
 import sys
+import tempfile
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -23,7 +24,35 @@ except ImportError:
 
 
 MANAGERS = ("apt", "dnf", "yum", "pacman", "zypper")
-VERSION = "2.0.1"
+VERSION = "2.0.4"
+
+
+def configure_portable_data_dir(appimage_path: Optional[str]) -> Path:
+    """Keep app configuration and cache writes outside the read-only AppImage mount."""
+    candidates = []
+    if appimage_path:
+        candidates.append(Path(appimage_path).expanduser().resolve().parent / "dinstall-data")
+    candidates.append(Path.home() / ".config" / "dinstall")
+
+    last_error = None
+    for candidate in candidates:
+        try:
+            candidate.mkdir(parents=True, exist_ok=True)
+            descriptor, probe_path = tempfile.mkstemp(prefix=".dinstall-write-test-", dir=str(candidate))
+            os.close(descriptor)
+            os.unlink(probe_path)
+            for name in ("config", "data", "cache", "state"):
+                (candidate / name).mkdir(parents=True, exist_ok=True)
+            os.environ["DINSTALL_DATA_DIR"] = str(candidate)
+            os.environ["XDG_CONFIG_HOME"] = str(candidate / "config")
+            os.environ["XDG_DATA_HOME"] = str(candidate / "data")
+            os.environ["XDG_CACHE_HOME"] = str(candidate / "cache")
+            os.environ["XDG_STATE_HOME"] = str(candidate / "state")
+            return candidate
+        except OSError as error:
+            last_error = error
+
+    raise OSError("Nie można utworzyć katalogu danych dinstall: {}".format(last_error))
 
 
 def load_bundles(path: Optional[Path] = None) -> List[Dict[str, object]]:
@@ -325,6 +354,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--gui", action="store_true", help="uruchom graficzny interfejs GTK")
     mode.add_argument("--cli", "--tui", action="store_true", help="uruchom interfejs tekstowy")
+    mode.add_argument("--portable", action="store_true", help="uruchom AppImage bez instalacji systemowej")
     parser.add_argument("--version", action="version", version="dinstall {}".format(VERSION))
     parser.add_argument("--install-wizard", action="store_true", help="uruchom kreator instalacji")
     parser.add_argument("--uninstall", action="store_true", help="usuń instalację systemową dinstall")
@@ -349,6 +379,14 @@ def main(argv: Optional[List[str]] = None) -> int:
             print("dinstall: {}".format(error), file=sys.stderr)
             return 1
 
+    appimage_path = os.environ.get("APPIMAGE")
+    if appimage_path or args.portable:
+        try:
+            configure_portable_data_dir(appimage_path)
+        except OSError as error:
+            print("dinstall: {}".format(error), file=sys.stderr)
+            return 1
+
     system = detect_system()
     display_available = bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
     if args.gui and not display_available:
@@ -357,11 +395,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.install_wizard and not display_available:
         print("dinstall: --install-wizard wymaga aktywnej sesji graficznej.", file=sys.stderr)
         return 1
-    appimage_path = os.environ.get("APPIMAGE")
     is_system_installed = Path("/usr/local/bin/dinstall").exists()
     wants_wizard = (
         args.command is None
         and not args.cli
+        and not args.portable
         and not is_system_installed
         and (args.install_wizard or (appimage_path and display_available))
     )
@@ -375,9 +413,17 @@ def main(argv: Optional[List[str]] = None) -> int:
             print("dinstall: {}".format(error), file=sys.stderr)
             return 1
 
-    if args.command is None and (args.gui or (
-        not args.cli and display_available
-    )):
+    default_gui = (
+        len(sys.argv) == 1
+        and bool(appimage_path)
+        and display_available
+    )
+    if args.command is None and (
+        args.gui
+        or (args.portable and display_available)
+        or default_gui
+        or (not args.cli and display_available)
+    ):
         try:
             from gui import run_gui
 

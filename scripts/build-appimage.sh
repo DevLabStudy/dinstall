@@ -136,6 +136,9 @@ export GI_TYPELIB_PATH="$APPDIR/usr/lib/girepository-1.0:$APPDIR/usr/lib/x86_64-
 export LD_LIBRARY_PATH="$APPDIR/usr/lib:$APPDIR/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export GSETTINGS_SCHEMA_DIR="$APPDIR/usr/share/glib-2.0/schemas"
 export XDG_DATA_DIRS="$APPDIR/usr/share${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}:/usr/local/share:/usr/share"
+if [ "$#" -eq 0 ] && { [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ]; }; then
+    exec "$APPDIR/usr/bin/python3" "$APPDIR/usr/lib/dinstall/dinstall.py" --gui
+fi
 exec "$APPDIR/usr/bin/python3" "$APPDIR/usr/lib/dinstall/dinstall.py" "$@"
 APPRUN
 chmod 755 "$APPDIR/AppRun"
