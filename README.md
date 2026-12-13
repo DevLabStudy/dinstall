@@ -1,8 +1,37 @@
 # dinstall
 
 Interaktywny instalator pakietów i zestawów sieciowych dla Linuxa. Działa z
-systemowymi menedżerami APT, DNF, YUM, Pacman i Zypper. Kod używa biblioteki
-standardowej Pythona; Rich jest opcjonalny i poprawia wygląd raportów.
+systemowymi menedżerami APT, DNF, YUM, Pacman i Zypper. W środowisku graficznym
+uruchamia nowoczesny interfejs GTK 3; w terminalu zachowuje dotychczasowe TUI
+i polecenia CLI. Strona projektu: <https://dinstall.devlabstudy.ovh/>.
+
+## Wydanie v2.0.0
+
+Wersja 2.0.0 łączy GUI GTK 3 z zachowanym CLI/TUI, dodaje kreator integracji
+AppImage i deinstalację systemową przez PolicyKit. Wydanie publikuje trzy
+pliki: `dinstall-x86_64.AppImage`, `dinstall_amd64.deb` oraz `SHA256SUMS.txt`.
+Szczegóły i najnowsze pobrania: <https://dinstall.devlabstudy.ovh/>.
+
+1. AppImage: pobierz z [GitHub Releases](https://github.com/DevLabStudy/dinstall/releases/tag/v2.0.0),
+   uruchom `chmod +x dinstall-x86_64.AppImage`, a następnie kliknij plik.
+   Kreator umożliwia integrację z menu lub pojedyncze uruchomienie portable.
+2. Debian/Ubuntu: pobierz `dinstall_amd64.deb` i uruchom
+   `sudo apt install ./dinstall_amd64.deb`.
+3. Serwery headless: użyj
+   `curl -fsSL https://dinstall.devlabstudy.ovh/install.sh | bash`.
+
+Sumy plików wydania sprawdzisz przez `sha256sum -c SHA256SUMS.txt`. Wydanie
+można odtworzyć z repozytorium poleceniami `./packaging/build-deb.sh` i
+`./scripts/build-appimage.sh`; tag `v2.0.0` uruchamia oba buildy i publikację
+na GitHub Releases.
+
+## Podgląd GUI
+
+Okno zawiera ciemny panel DevLabOS z miętowymi akcentami, boczne kategorie
+programów, wyszukiwanie na żywo, karty ze statusem instalacji i zaznaczaniem
+wielu pozycji. Dolny pasek pozwala instalować lub usuwać wybrane programy;
+zwijany panel pokazuje postęp i logi operacji. Instalowanie używa `pkexec`,
+więc okno nie musi działać jako administrator.
 
 ## Podgląd TUI
 
@@ -22,50 +51,67 @@ Wybrane zestawy: 1
 Sterowanie: strzałki lub `j`/`k` poruszają listą, spacja zaznacza zestaw lub
 pakiet, Enter rozpoczyna instalację, `s` otwiera wyszukiwarkę, `q` wychodzi.
 
-## Instalacja przez .deb
+## Instalacja
 
-Pobierz pakiet z sekcji Releases:
+Wybierz jedną z metod:
 
-```bash
-curl -fLO https://github.com/DevLabStudy/dinstall/releases/latest/download/dinstall_latest_all.deb
-sudo apt install ./dinstall_latest_all.deb
-```
+1. **AppImage — przenośny plik z kreatorem instalacji.** Pobierz
+   [`dinstall-x86_64.AppImage`](https://github.com/DevLabStudy/dinstall/releases/latest/download/dinstall-x86_64.AppImage),
+   nadaj uprawnienie do uruchamiania i kliknij dwukrotnie:
 
-Pakiet jest niezależny od architektury. Wymaga Pythona 3.9 lub nowszego, APT
-i `python3-rich`.
+   ```bash
+   chmod +x dinstall-x86_64.AppImage
+   ./dinstall-x86_64.AppImage
+   ```
 
-## Instalacja przez curl / wget
+   Przy pierwszym uruchomieniu kreator pozwala zintegrować aplikację z menu
+   systemowym albo uruchomić ją jednorazowo w trybie portable. Instalacja
+   systemowa kopiuje obraz do `/opt/dinstall` i używa `pkexec` tylko do
+   utworzenia plików systemowych.
 
-Na Debianie i Ubuntu skrypt pobiera najnowszy pakiet `.deb` z GitHub Releases.
-Na pozostałych dystrybucjach instaluje pliki aplikacji do `~/.local`:
+2. **Paczka `.deb` — Debian / Ubuntu / DevLabOS.** Pobierz
+   [`dinstall_amd64.deb`](https://github.com/DevLabStudy/dinstall/releases/latest/download/dinstall_amd64.deb)
+   i zainstaluj:
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/DevLabStudy/dinstall/main/install.sh | bash
-```
+   ```bash
+   sudo apt install ./dinstall_amd64.deb
+   ```
 
-albo:
+3. **Szybki instalator `curl` — serwery headless i terminal.** Instalator
+   wybiera pakiet `.deb` na Debianie/Ubuntu, a na innych dystrybucjach
+   umieszcza pliki w `~/.local`:
 
-```bash
-wget -qO- https://raw.githubusercontent.com/DevLabStudy/dinstall/main/install.sh | bash
-```
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/DevLabStudy/dinstall/main/install.sh | bash
+   ```
 
-Przed uruchomieniem potoku pobierz i przejrzyj skrypt instalacyjny, jeśli
-chcesz zweryfikować jego działanie.
+   Przed uruchomieniem potoku pobierz i przejrzyj skrypt, jeśli chcesz
+   zweryfikować jego działanie.
 
 ## Uruchomienie ze źródeł
 
-Python 3.9+ jest jedynym wymaganiem; Rich jest opcjonalny.
+Python 3.9+ jest wymagany. Dla GUI zainstaluj również `python3-gi`,
+`gir1.2-gtk-3.0` i `policykit-1`; Rich jest opcjonalny.
 
 ```bash
 git clone https://github.com/DevLabStudy/dinstall.git
 cd dinstall
 python3 dinstall.py
+# albo jawnie:
+python3 dinstall.py --gui
+python3 dinstall.py --cli
+python3 dinstall.py --install-wizard
 ```
 
 ## CLI
 
 ```bash
-dinstall                         # menu TUI
+dinstall                         # GUI w sesji graficznej, w przeciwnym razie TUI
+dinstall --gui                   # wymuś GUI
+dinstall --cli                   # wymuś TUI
+dinstall --tui                   # alias --cli
+dinstall --install-wizard        # kreator integracji
+dinstall --uninstall             # usuń dinstall z systemu przez pkexec
 dinstall detect                  # dystrybucja i menedżer
 dinstall search dhcp             # wyszukiwanie w natywnych repozytoriach
 dinstall install curl git        # instalacja pakietów
@@ -78,26 +124,52 @@ każde polecenie ma limit czasu.
 
 ## Zestawy
 
-Definicje znajdują się w `bundles.json`. Każdy zestaw zawiera identyfikator,
-opis i listy pakietów dla Debian/Ubuntu, Fedora/RHEL, Arch oraz openSUSE.
+Definicje zestawów dla TUI znajdują się w `bundles.json`. Każdy zestaw zawiera
+identyfikator, opis i listy pakietów dla Debian/Ubuntu, Fedora/RHEL, Arch oraz openSUSE.
 Nieznane dystrybucje korzystają z listy `default`.
+
+Katalog kart GUI znajduje się w `catalog.json`. Dodaj wpis z unikalnym `id`,
+nazwą, krótkim opisem, kategorią (`system`, `network`, `development`,
+`multimedia` lub `internet`), nazwą ikony GTK i mapą `packages` z nazwą
+pakietu dla każdego obsługiwanego menedżera (`apt`, `dnf`, `yum`, `pacman`,
+`zypper`). Wpis pokaże się w GUI, a karta będzie oznaczona jako zainstalowana,
+gdy pakiet jest obecny w systemie.
 
 Instalacja jest wykonywana osobno dla każdego pakietu. Jeśli jeden pakiet
 zakończy się błędem, pozostałe są nadal przetwarzane, a na końcu pojawia się
 raport zainstalowanych, pominiętych i nieudanych pakietów.
 
-## Budowanie pakietu .deb
+## Budowanie pakietów
 
-Wymagany jest `dpkg-deb`:
+Debian:
 
 ```bash
 ./packaging/build-deb.sh
 ```
 
+AppImage x86_64 (na Debianie/Ubuntu z GTK 3, PyGObject, `curl` i `python3`):
+
+```bash
+./scripts/build-appimage.sh
+```
+
+Skrypt pobiera do cache `linuxdeploy`, wtyczkę GTK i `appimagetool`, a następnie
+tworzy samodzielny obraz oraz plik `dinstall-x86_64.AppImage.sha256`.
+GitHub Actions buduje obie paczki po wypchnięciu taga `v*`. Workflow można też
+uruchomić ręcznie, podając istniejący tag; release zawiera `.deb`, AppImage
+i `SHA256SUMS.txt`.
+
 Artefakty pojawią się w `dist/`:
 
-- `dinstall_0.3.0_all.deb` — wersjonowany pakiet,
-- `dinstall_latest_all.deb` — stała nazwa dla instalatora.
+- `dinstall_2.0.0_all.deb` — wersjonowany pakiet,
+- `dinstall_amd64.deb` — paczka dla użytkowników Debiana/Ubuntu,
+- `dinstall_latest_all.deb` — zgodna wstecz nazwa dla instalatora,
+- `dinstall-x86_64.AppImage` i `dinstall-x86_64.AppImage.sha256`.
+
+Pakiet `.deb` dołącza moduł GTK, kreator, katalog aplikacji, ikonę SVG oraz
+zależności GUI. Plik `packaging/dinstall.desktop` uruchamia `dinstall --gui`
+z menu XFCE/Debiana; instalator systemowy AppImage tworzy własny skrót menu
+i może zostać usunięty poleceniem `dinstall --uninstall`.
 
 ## Testy
 

@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import curses
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -320,6 +321,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         prog="dinstall",
         description="Interaktywny instalator pakietów i zestawów dla Linuksa.",
     )
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--gui", action="store_true", help="uruchom graficzny interfejs GTK")
+    mode.add_argument("--cli", "--tui", action="store_true", help="uruchom interfejs tekstowy")
+    parser.add_argument("--install-wizard", action="store_true", help="uruchom kreator instalacji")
+    parser.add_argument("--uninstall", action="store_true", help="usuń instalację systemową dinstall")
     commands = parser.add_subparsers(dest="command")
     commands.add_parser("detect", help="wykryj dystrybucję i menedżer")
     search_parser = commands.add_parser("search", help="wyszukaj pakiet")
@@ -330,7 +336,54 @@ def main(argv: Optional[List[str]] = None) -> int:
     info_parser.add_argument("package")
     args = parser.parse_args(argv)
 
+    if args.uninstall:
+        try:
+            from system_integration import request
+
+            request("uninstall")
+            print("dinstall został usunięty z systemu.")
+            return 0
+        except (OSError, RuntimeError, ValueError) as error:
+            print("dinstall: {}".format(error), file=sys.stderr)
+            return 1
+
     system = detect_system()
+    display_available = bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+    if args.gui and not display_available:
+        print("dinstall: --gui wymaga aktywnej sesji graficznej.", file=sys.stderr)
+        return 1
+    if args.install_wizard and not display_available:
+        print("dinstall: --install-wizard wymaga aktywnej sesji graficznej.", file=sys.stderr)
+        return 1
+    appimage_path = os.environ.get("APPIMAGE")
+    is_system_installed = Path("/usr/local/bin/dinstall").exists()
+    wants_wizard = (
+        args.command is None
+        and not args.cli
+        and not is_system_installed
+        and (args.install_wizard or (appimage_path and display_available))
+    )
+    if wants_wizard:
+        try:
+            from setup_wizard import run_wizard
+
+            if not run_wizard(appimage_path, system):
+                return 0
+        except (ImportError, RuntimeError, OSError, ValueError) as error:
+            print("dinstall: {}".format(error), file=sys.stderr)
+            return 1
+
+    if args.command is None and (args.gui or (
+        not args.cli and display_available
+    )):
+        try:
+            from gui import run_gui
+
+            return run_gui(system)
+        except (ImportError, RuntimeError, OSError, ValueError) as error:
+            print("dinstall: {}".format(error), file=sys.stderr)
+            return 1
+
     if args.command == "detect":
         display_system(system)
         return 0 if system.get("manager") else 1

@@ -1,55 +1,83 @@
-name: Build and release Debian package
+name: Build and release dinstall packages
 
 on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing release tag to build and publish
+        required: true
+        type: string
 
 permissions:
   contents: write
 
 jobs:
-  build-deb:
-    name: Build .deb
-    runs-on: ubuntu-latest
+  build:
+    name: Build .deb and AppImage
+    runs-on: ubuntu-22.04
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
 
       - name: Install build and test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y dpkg-dev python3-pytest python3-rich
+          sudo apt-get install -y \
+            curl desktop-file-utils dpkg-dev file python3-gi python3-pytest \
+            squashfs-tools \
+            python3-rich gir1.2-gtk-3.0 libgirepository1.0-dev
 
       - name: Run unit tests
-        run: python3 -m pytest -v
+        run: /usr/bin/python3 -m pytest -v
 
       - name: Build Debian package
         run: |
-          chmod +x packaging/build-deb.sh
           ./packaging/build-deb.sh
 
-      - name: Upload package artifacts
+      - name: Build AppImage
+        run: ./scripts/build-appimage.sh
+
+      - name: Smoke-test AppImage and checksum
+        run: |
+          APPIMAGE_EXTRACT_AND_RUN=1 dist/dinstall-x86_64.AppImage --help
+          (cd dist && sha256sum -c dinstall-x86_64.AppImage.sha256)
+
+      - name: Upload release artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: dinstall-deb
-          path: dist/*.deb
+          name: dinstall-release
+          path: |
+            dist/dinstall_amd64.deb
+            dist/dinstall-x86_64.AppImage
           if-no-files-found: error
 
   release:
     name: Publish GitHub Release
-    needs: build-deb
+    needs: build
     runs-on: ubuntu-latest
     steps:
-      - name: Download Debian packages
+      - name: Download release artifacts
         uses: actions/download-artifact@v4
         with:
-          name: dinstall-deb
+          name: dinstall-release
           path: release-artifacts
 
-      - name: Attach packages to release
+      - name: Generate release checksums
+        working-directory: release-artifacts
+        run: sha256sum dinstall_amd64.deb dinstall-x86_64.AppImage > SHA256SUMS.txt
+
+      - name: Publish packages and checksums
         uses: softprops/action-gh-release@v2
         with:
-          name: dinstall ${{ github.ref_name }}
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          name: dinstall ${{ inputs.release_tag || github.ref_name }}
           generate_release_notes: true
-          files: release-artifacts/*.deb
+          files: |
+            release-artifacts/dinstall_amd64.deb
+            release-artifacts/dinstall-x86_64.AppImage
+            release-artifacts/SHA256SUMS.txt

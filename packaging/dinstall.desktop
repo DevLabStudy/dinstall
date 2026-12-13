@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=dinstall
+GenericName=Package Installer
+Comment=Install Linux packages and DevLabOS software bundles
+Exec=dinstall --gui
+TryExec=dinstall
+Icon=dinstall
+Terminal=false
+Categories=System;PackageManager;
+StartupNotify=true

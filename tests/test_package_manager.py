@@ -78,6 +78,23 @@ class PackageManagerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 manager.search("--help")
 
+    def test_remove_uses_native_manager_and_tracks_missing_packages(self):
+        calls = []
+
+        def fake_runner(command, timeout, capture_output=True):
+            calls.append(command)
+            if command[0] == "dpkg-query":
+                return subprocess.CompletedProcess(command, 0, "install ok installed", "")
+            return subprocess.CompletedProcess(command, 0, "", "")
+
+        with patch("package_manager.shutil.which", return_value="/usr/bin/apt-cache"):
+            manager = PackageManager("apt", sudo_cmd=["pkexec"], runner=fake_runner)
+            report = manager.remove(["curl", "curl"])
+
+        self.assertEqual(report.installed, ["curl"])
+        self.assertEqual(report.errors, [])
+        self.assertIn(["pkexec", "apt-get", "remove", "-y", "--", "curl"], calls)
+
 
 if __name__ == "__main__":
     unittest.main()

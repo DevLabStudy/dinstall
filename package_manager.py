@@ -244,3 +244,47 @@ class PackageManager:
                 progress(index, len(unique_packages), package, state)
 
         return report
+
+    def remove(
+        self,
+        packages: List[str],
+        progress: Optional[Callable[[int, int, str, str], None]] = None,
+    ) -> InstallReport:
+        report = InstallReport(installed=[], errors=[], skipped=[])
+        unique_packages = list(dict.fromkeys(package.strip() for package in packages if package.strip()))
+
+        for index, package in enumerate(unique_packages, 1):
+            if package.startswith("-") or any(character.isspace() for character in package):
+                report.errors.append(package)
+                state = "failed (invalid package name)"
+            elif not self.is_installed(package):
+                report.skipped.append(package)
+                state = "not installed"
+            else:
+                try:
+                    if self.manager == "apt":
+                        command = ["apt-get", "remove", "-y", "--", package]
+                    elif self.manager in ("dnf", "yum"):
+                        command = [self.manager, "remove", "-y", package]
+                    elif self.manager == "pacman":
+                        command = ["pacman", "-Rns", "--noconfirm", "--", package]
+                    else:
+                        command = ["zypper", "--non-interactive", "remove", package]
+                    result = self.runner(list(self.sudo_cmd) + command, timeout=900, capture_output=False)
+                    if result.returncode == 0:
+                        report.installed.append(package)
+                        state = "removed"
+                    else:
+                        report.errors.append(package)
+                        state = "failed (exit {})".format(result.returncode)
+                except subprocess.TimeoutExpired:
+                    report.errors.append(package)
+                    state = "failed (timeout)"
+                except OSError as error:
+                    report.errors.append(package)
+                    state = "failed ({})".format(error)
+
+            if progress:
+                progress(index, len(unique_packages), package, state)
+
+        return report

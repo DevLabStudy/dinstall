@@ -1,0 +1,122 @@
+[
+  {
+    "id": "git",
+    "name": "Git",
+    "description": "Rozproszony system kontroli wersji",
+    "category": "development",
+    "icon": "applications-development",
+    "packages": {"apt": "git", "dnf": "git", "yum": "git", "pacman": "git", "zypper": "git"}
+  },
+  {
+    "id": "build-tools",
+    "name": "Narzędzia kompilacji",
+    "description": "Kompilator C/C++ i podstawowe narzędzia budowania",
+    "category": "development",
+    "icon": "applications-engineering",
+    "packages": {"apt": "build-essential", "dnf": "gcc", "yum": "gcc", "pacman": "base-devel", "zypper": "gcc"}
+  },
+  {
+    "id": "python",
+    "name": "Python 3",
+    "description": "Interpreter Python 3",
+    "category": "development",
+    "icon": "text-x-python",
+    "packages": {"apt": "python3", "dnf": "python3", "yum": "python3", "pacman": "python", "zypper": "python3"}
+  },
+  {
+    "id": "python-pip",
+    "name": "Python pip",
+    "description": "Instalator pakietów dla Pythona",
+    "category": "development",
+    "icon": "text-x-python",
+    "packages": {"apt": "python3-pip", "dnf": "python3-pip", "yum": "python3-pip", "pacman": "python-pip", "zypper": "python3-pip"}
+  },
+  {
+    "id": "nginx",
+    "name": "Nginx",
+    "description": "Lekki serwer WWW i reverse proxy",
+    "category": "network",
+    "icon": "network-server",
+    "packages": {"apt": "nginx", "dnf": "nginx", "yum": "nginx", "pacman": "nginx", "zypper": "nginx"}
+  },
+  {
+    "id": "bind",
+    "name": "Serwer DNS BIND",
+    "description": "Serwer nazw DNS i narzędzia diagnostyczne",
+    "category": "network",
+    "icon": "network-server",
+    "packages": {"apt": "bind9", "dnf": "bind", "yum": "bind", "pacman": "bind", "zypper": "bind"}
+  },
+  {
+    "id": "nmap",
+    "name": "Nmap",
+    "description": "Odkrywanie hostów i audyt usług sieciowych",
+    "category": "network",
+    "icon": "network-workgroup",
+    "packages": {"apt": "nmap", "dnf": "nmap", "yum": "nmap", "pacman": "nmap", "zypper": "nmap"}
+  },
+  {
+    "id": "tcpdump",
+    "name": "tcpdump",
+    "description": "Analizator ruchu sieciowego w terminalu",
+    "category": "network",
+    "icon": "network-wired",
+    "packages": {"apt": "tcpdump", "dnf": "tcpdump", "yum": "tcpdump", "pacman": "tcpdump", "zypper": "tcpdump"}
+  },
+  {
+    "id": "curl",
+    "name": "cURL",
+    "description": "Narzędzie do transferu danych i testowania HTTP",
+    "category": "network",
+    "icon": "applications-internet",
+    "packages": {"apt": "curl", "dnf": "curl", "yum": "curl", "pacman": "curl", "zypper": "curl"}
+  },
+  {
+    "id": "firefox",
+    "name": "Firefox",
+    "description": "Przeglądarka internetowa",
+    "category": "internet",
+    "icon": "firefox",
+    "packages": {"apt": "firefox-esr", "dnf": "firefox", "yum": "firefox", "pacman": "firefox", "zypper": "MozillaFirefox"}
+  },
+  {
+    "id": "vlc",
+    "name": "VLC",
+    "description": "Odtwarzacz multimediów obsługujący wiele formatów",
+    "category": "multimedia",
+    "icon": "vlc",
+    "packages": {"apt": "vlc", "dnf": "vlc", "yum": "vlc", "pacman": "vlc", "zypper": "vlc"}
+  },
+  {
+    "id": "ffmpeg",
+    "name": "FFmpeg",
+    "description": "Narzędzia do konwersji i przetwarzania audio/wideo",
+    "category": "multimedia",
+    "icon": "applications-multimedia",
+    "packages": {"apt": "ffmpeg", "dnf": "ffmpeg", "yum": "ffmpeg", "pacman": "ffmpeg", "zypper": "ffmpeg"}
+  },
+  {
+    "id": "gimp",
+    "name": "GIMP",
+    "description": "Edytor grafiki rastrowej",
+    "category": "multimedia",
+    "icon": "gimp",
+    "packages": {"apt": "gimp", "dnf": "gimp", "yum": "gimp", "pacman": "gimp", "zypper": "gimp"}
+  },
+  {
+    "id": "htop",
+    "name": "htop",
+    "description": "Interaktywny monitor procesów i zasobów systemu",
+    "category": "system",
+    "icon": "utilities-system-monitor",
+    "packages": {"apt": "htop", "dnf": "htop", "yum": "htop", "pacman": "htop", "zypper": "htop"}
+  },
+  {
+    "id": "timeshift",
+    "name": "Timeshift",
+    "description": "Tworzenie i przywracanie migawek systemu",
+    "category": "system",
+    "icon": "preferences-system",
+    "packages": {"apt": "timeshift", "dnf": "timeshift", "yum": "timeshift", "pacman": "timeshift", "zypper": "timeshift"}
+  }
+]

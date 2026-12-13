@@ -1,10 +1,10 @@
 Package: dinstall
-Version: 0.3.0-1
+Version: 2.0.0-1
 Section: admin
 Priority: optional
 Architecture: all
-Depends: python3 (>= 3.9), python3-rich, apt
+Depends: python3 (>= 3.9), python3-rich, python3-gi, gir1.2-gtk-3.0, policykit-1, apt
 Maintainer: DevLabStudy <devlabstudy@devlabstudy.ovh>
 Description: Cross-distribution package and bundle installer
- Interactive terminal interface for searching and installing Linux packages
- and curated network and homelab bundles.
+ GTK desktop and terminal interfaces for searching and installing Linux
+ packages and curated network and homelab bundles.
