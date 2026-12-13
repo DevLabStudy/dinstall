@@ -143,7 +143,7 @@ class PackageManager:
             return False
         return self.manager != "apt" or "install ok installed" in result.stdout
 
-    def search(self, query: str) -> List[PackageResult]:
+    def search(self, query: str, limit: int = 50) -> List[PackageResult]:
         if not query.strip():
             return []
         if query.lstrip().startswith("-"):
@@ -162,6 +162,8 @@ class PackageManager:
             raise RuntimeError(result.stderr.strip() or "Package search failed.")
 
         packages = parse_search_output(self.manager, result.stdout)
+        if limit and limit > 0:
+            packages = packages[:limit]
         filtered = []
         needle = query.casefold()
         for package in packages:

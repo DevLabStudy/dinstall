@@ -32,22 +32,72 @@ CATEGORIES = [
 
 CSS = """
 window, .app-shell { background-color: #090d16; color: #e2e8f0; }
-.topbar { background-color: #0f172a; border-bottom: 1px solid rgba(148,163,184,0.15); }
+.topbar { background-color: #0f172a; border-bottom: 1px solid rgba(148, 163, 184, 0.16); padding: 16px; }
 .brand { color: #4ade80; font-size: 19px; font-weight: bold; }
 .subtitle, .muted { color: #94a3b8; }
-.sidebar { background-color: #0b1220; border-right: 1px solid rgba(148,163,184,0.12); }
+.sidebar { background-color: #0b1220; border-right: 1px solid rgba(148, 163, 184, 0.12); padding: 16px; }
 .category { background: transparent; color: #cbd5e1; border: 0; border-radius: 8px; padding: 10px 12px; }
 .category:hover, .category.active { background-color: #131c2e; color: #4ade80; }
-.card { background-color: #131c2e; border: 1px solid rgba(148,163,184,0.15); border-radius: 12px; transition: 180ms ease-in-out; }
-.card:hover { border-color: #4ade80; background-color: #172338; }
+listbox { background-color: transparent; }
+listbox row {
+    background-color: #131c2e;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 10px;
+    margin-top: 4px;
+    margin-bottom: 8px;
+    padding: 0;
+    transition: 180ms ease-in-out;
+}
+listbox row:hover {
+    background-color: #19243b;
+    border-color: #4ade80;
+}
+.card { background-color: transparent; padding: 16px; }
 .card-title { color: #f1f5f9; font-size: 15px; font-weight: bold; }
-.status { color: #4ade80; }
-.chip { color: #86efac; background-color: rgba(16,185,129,0.12); border-radius: 12px; padding: 3px 8px; }
-.action-bar { background-color: #0f172a; border-top: 1px solid rgba(148,163,184,0.15); }
-button.install { background-image: none; background-color: #10b981; color: #052e1b; border: 0; border-radius: 8px; font-weight: bold; padding: 9px 16px; }
+.status { color: #4ade80; font-weight: bold; }
+.badge {
+    border-radius: 10px;
+    padding: 3px 9px;
+    font-size: 11px;
+    font-weight: bold;
+}
+.badge-apt { color: #86efac; background-color: rgba(16, 185, 129, 0.14); border: 1px solid rgba(74, 222, 128, 0.25); }
+.badge-bundle { color: #93c5fd; background-color: rgba(59, 130, 246, 0.16); border: 1px solid rgba(96, 165, 250, 0.28); }
+.badge-installed { color: #052e16; background-color: #4ade80; }
+.action-bar { background-color: #0f172a; border-top: 1px solid rgba(148, 163, 184, 0.16); padding: 16px; }
+button.install {
+    background-image: none;
+    background-color: #10b981;
+    color: #052e16;
+    border: 0;
+    border-radius: 8px;
+    font-weight: bold;
+    padding: 10px 18px;
+}
 button.install:hover { background-color: #4ade80; }
+button.remove {
+    background-image: none;
+    background-color: #ef4444;
+    color: #ffffff;
+    border: 0;
+    border-radius: 8px;
+    font-weight: bold;
+    padding: 10px 18px;
+}
+button.remove:hover { background-color: #f87171; }
 textview, textview text { background-color: #080c14; color: #cbd5e1; font-family: monospace; }
-entry { background-color: #131c2e; color: #e2e8f0; border: 1px solid rgba(148,163,184,0.2); border-radius: 8px; }
+entry, searchentry {
+    background-color: #0f172a;
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 10px;
+    padding: 10px 14px;
+    min-width: 280px;
+}
+entry:focus, searchentry:focus {
+    border-color: #4ade80;
+    box-shadow: 0 0 0 1px #4ade80;
+}
 """
 
 
@@ -63,12 +113,27 @@ def _catalog() -> List[Dict[str, object]]:
     return data
 
 
+def _bundles() -> List[Dict[str, object]]:
+    path = Path(__file__).with_name("bundles.json")
+    if not path.exists():
+        return []
+    with path.open("r", encoding="utf-8") as bundles_file:
+        data = json.load(bundles_file)
+    if not isinstance(data, list):
+        return []
+    return data
+
+
 class DInstallWindow(Gtk.Window):
     def __init__(self, system: Dict[str, object], manager: PackageManager):
         super().__init__(title="dinstall — DevLabOS")
         self.system = system
         self.manager = manager
         self.entries = []
+        self.search_results = []
+        self.search_loading = False
+        self._search_timer = None
+        self._search_seq = 0
         self.selected = set()
         self.category = "all"
         self.busy = False
@@ -82,12 +147,30 @@ class DInstallWindow(Gtk.Window):
 
     def _load_catalog(self) -> None:
         manager_name = str(self.system.get("manager") or "")
+        distro_id = str(self.system.get("distro") or "").casefold()
         self.entries = []
         for entry in _catalog():
             packages = entry["packages"]
             package = packages.get(manager_name) if isinstance(packages, dict) else None
             if package:
-                self.entries.append({**entry, "package": package, "installed": False})
+                self.entries.append({**entry, "package": package, "packages_list": [package], "is_bundle": False, "installed": False})
+        for bundle in _bundles():
+            packages = bundle.get("packages")
+            if not isinstance(packages, dict):
+                continue
+            pkg_list = packages.get(distro_id) or packages.get(manager_name) or packages.get("default")
+            if isinstance(pkg_list, list) and pkg_list:
+                self.entries.append({
+                    "id": f"bundle:{bundle['id']}",
+                    "name": bundle.get("name", bundle["id"]),
+                    "description": bundle.get("description", ""),
+                    "category": "bundle",
+                    "icon": "package-x-generic",
+                    "package": " ".join(str(p) for p in pkg_list),
+                    "packages_list": [str(p) for p in pkg_list],
+                    "is_bundle": True,
+                    "installed": False,
+                })
 
     def _build_ui(self) -> None:
         provider = Gtk.CssProvider()
@@ -113,8 +196,12 @@ class DInstallWindow(Gtk.Window):
         settings_button.connect("clicked", self._uninstall_self)
         header.pack_end(settings_button, False, False, 0)
         self.search = Gtk.SearchEntry()
-        self.search.set_placeholder_text("Szukaj aplikacji lub opisu…")
-        self.search.connect("search-changed", lambda *_: self._render_cards())
+        self.search.set_placeholder_text("Szukaj aplikacji, bundli lub pakietów APT…")
+        self.search.set_property("secondary-icon-name", "edit-clear-symbolic")
+        self.search.connect("icon-release", self._on_search_icon_release)
+        self.search.connect("search-changed", self._on_search_changed)
+        self.search.connect("changed", self._on_search_changed)
+        self.search.connect("activate", self._on_search_activate)
         header.pack_end(self.search, False, False, 0)
         shell.pack_start(header, False, False, 0)
 
@@ -202,6 +289,71 @@ class DInstallWindow(Gtk.Window):
         shell.pack_end(footer, False, False, 0)
         self._update_footer()
 
+    def _on_search_icon_release(self, entry, icon_pos, _event) -> None:
+        if icon_pos == Gtk.EntryIconPosition.SECONDARY:
+            entry.set_text("")
+
+    def _on_search_changed(self, *_args) -> None:
+        if self._search_timer is not None:
+            GLib.source_remove(self._search_timer)
+            self._search_timer = None
+        query = self.search.get_text().strip()
+        if not query:
+            self._search_seq += 1
+            self.search_loading = False
+            self.search_results = []
+            self._render_cards()
+            return
+        self._render_cards()
+        self._search_timer = GLib.timeout_add(250, self._trigger_apt_search, query)
+
+    def _on_search_activate(self, *_args) -> None:
+        if self._search_timer is not None:
+            GLib.source_remove(self._search_timer)
+            self._search_timer = None
+        query = self.search.get_text().strip()
+        if query:
+            self._trigger_apt_search(query)
+
+    def _trigger_apt_search(self, query: str) -> bool:
+        self._search_timer = None
+        self._search_seq += 1
+        seq = self._search_seq
+        self.search_loading = True
+        self._render_cards()
+        threading.Thread(target=self._run_apt_search, args=(seq, query), daemon=True).start()
+        return False
+
+    def _run_apt_search(self, seq: int, query: str) -> None:
+        try:
+            results = self.manager.search(query)
+        except (OSError, RuntimeError, ValueError):
+            results = []
+        GLib.idle_add(self._apply_apt_search_results, seq, results)
+
+    def _apply_apt_search_results(self, seq: int, results: list) -> bool:
+        if seq != self._search_seq:
+            return False
+        self.search_loading = False
+        existing_pkgs = {str(item["package"]) for item in self.entries}
+        self.search_results = [
+            {
+                "id": f"apt:{pkg.name}",
+                "name": pkg.name,
+                "description": pkg.description or "Pakiet z repozytorium APT",
+                "category": "apt",
+                "icon": "package-x-generic",
+                "package": pkg.name,
+                "packages_list": [pkg.name],
+                "is_bundle": False,
+                "installed": pkg.installed,
+            }
+            for pkg in results
+            if pkg.name not in existing_pkgs
+        ]
+        self._render_cards()
+        return False
+
     def _change_category(self, _button, key: str) -> None:
         self.category = key
         for category, button in self.category_buttons.items():
@@ -220,19 +372,32 @@ class DInstallWindow(Gtk.Window):
         query = self.search.get_text().casefold().strip() if hasattr(self, "search") else ""
         names = dict(CATEGORIES)
         self.heading.set_text(names.get(self.category, "Wszystkie aplikacje"))
+        items = []
         for item in self.entries:
             if self.category == "installed" and not item["installed"]:
                 continue
             if self.category not in ("all", "installed") and item["category"] != self.category:
                 continue
-            searchable = "{} {} {}".format(item["name"], item["description"], item["package"]).casefold()
+            searchable = "{} {} {} {}".format(
+                item["name"], item["description"], item["category"], item["package"]
+            ).casefold()
             if query and query not in searchable:
                 continue
+            items.append(item)
+        if query:
+            for item in self.search_results:
+                if self.category == "installed" and not item["installed"]:
+                    continue
+                items.append(item)
+
+        if query and self.search_loading and not items:
+            self._add_info_row("Szukanie...")
+            self.listbox.show_all()
+            return
+
+        for item in items:
             row = Gtk.ListBoxRow()
-            row.set_margin_top(4)
-            row.set_margin_bottom(10)
             card = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
-            card.set_border_width(14)
             card.get_style_context().add_class("card")
             icon = Gtk.Image.new_from_icon_name(
                 str(item.get("icon", "application-x-executable")), Gtk.IconSize.DIALOG
@@ -246,20 +411,41 @@ class DInstallWindow(Gtk.Window):
             description.set_line_wrap(True)
             details.pack_start(title, False, False, 0)
             details.pack_start(description, False, False, 0)
-            metadata = Gtk.Label(label="{}  ·  {}".format(item["package"], str(self.system.get("manager", "APT")).upper()), xalign=0)
-            metadata.get_style_context().add_class("chip")
-            details.pack_start(metadata, False, False, 0)
+            badges = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            kind_text = "BUNDLE" if item.get("is_bundle") else str(self.system.get("manager", "APT")).upper()
+            kind_badge = Gtk.Label(label=f"{kind_text} · {item['package']}", xalign=0)
+            kind_badge.get_style_context().add_class("badge")
+            kind_badge.get_style_context().add_class("badge-bundle" if item.get("is_bundle") else "badge-apt")
+            badges.pack_start(kind_badge, False, False, 0)
+            if item["installed"]:
+                inst_badge = Gtk.Label(label="ZAINSTALOWANO")
+                inst_badge.get_style_context().add_class("badge")
+                inst_badge.get_style_context().add_class("badge-installed")
+                badges.pack_start(inst_badge, False, False, 0)
+            details.pack_start(badges, False, False, 0)
             card.pack_start(details, True, True, 0)
-            status = Gtk.Label(label="Zainstalowano" if item["installed"] else "Dostępny")
-            status.get_style_context().add_class("status" if item["installed"] else "muted")
-            card.pack_start(status, False, False, 0)
             check = Gtk.CheckButton()
             check.set_active(item["id"] in self.selected)
             check.connect("toggled", self._toggle_item, str(item["id"]))
             card.pack_end(check, False, False, 0)
             row.add(card)
             self.listbox.add(row)
+
+        if query and self.search_loading:
+            self._add_info_row("Szukanie...")
+        elif not items:
+            self._add_info_row("Brak wyników")
+
         self.listbox.show_all()
+
+    def _add_info_row(self, text: str) -> None:
+        row = Gtk.ListBoxRow()
+        label = Gtk.Label(label=text, xalign=0.5)
+        label.get_style_context().add_class("muted")
+        label.set_margin_top(16)
+        label.set_margin_bottom(16)
+        row.add(label)
+        self.listbox.add(row)
 
     def _toggle_item(self, button, item_id: str) -> None:
         if button.get_active():
@@ -274,13 +460,27 @@ class DInstallWindow(Gtk.Window):
         self._update_footer()
 
     def _selected_entries(self):
-        return [item for item in self.entries if item["id"] in self.selected]
+        all_items = self.entries + self.search_results
+        seen = set()
+        selected = []
+        for item in all_items:
+            if item["id"] in self.selected and item["id"] not in seen:
+                seen.add(item["id"])
+                selected.append(item)
+        return selected
 
     def _update_footer(self) -> None:
         if not hasattr(self, "action_button"):
             return
         selected = self._selected_entries()
         remove_mode = bool(selected) and all(item["installed"] for item in selected)
+        ctx = self.action_button.get_style_context()
+        if remove_mode:
+            ctx.remove_class("install")
+            ctx.add_class("remove")
+        else:
+            ctx.remove_class("remove")
+            ctx.add_class("install")
         self.selection_label.set_text("{} wybranych".format(len(selected)))
         self.action_button.set_label(
             "{} wybrane ({})".format("Usuń" if remove_mode else "Zainstaluj", len(selected))
@@ -313,7 +513,9 @@ class DInstallWindow(Gtk.Window):
         if not selected or self.busy:
             return
         remove_mode = all(item["installed"] for item in selected)
-        packages = [str(item["package"]) for item in selected]
+        packages = []
+        for item in selected:
+            packages.extend(item.get("packages_list") or [str(item["package"])])
         self.busy = True
         self._update_footer()
         self.log_revealer.set_reveal_child(True)
