@@ -153,7 +153,6 @@ class DInstallWindow(Gtk.Window):
             listbox = Gtk.ListBox()
             listbox.set_selection_mode(Gtk.SelectionMode.NONE)
             listbox.set_margin_top(14)
-            listbox.set_row_spacing(10)
             scroller.add(listbox)
             self.stack.add_named(scroller, key)
             self.listboxes[key] = listbox
@@ -230,6 +229,8 @@ class DInstallWindow(Gtk.Window):
             if query and query not in searchable:
                 continue
             row = Gtk.ListBoxRow()
+            row.set_margin_top(4)
+            row.set_margin_bottom(10)
             card = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
             card.set_border_width(14)
             card.get_style_context().add_class("card")
