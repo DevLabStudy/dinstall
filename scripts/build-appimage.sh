@@ -113,6 +113,7 @@ chmod 755 "$APPDIR/AppRun"
 
 export PATH="$CACHE_DIR:$PATH"
 export APPIMAGE_EXTRACT_AND_RUN=1
+export DEPLOY_GTK_VERSION=3
 "$CACHE_DIR/linuxdeploy-x86_64.AppImage" \
     --appdir "$APPDIR" \
     --executable "$APPDIR/usr/bin/python3" \
