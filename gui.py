@@ -32,14 +32,29 @@ CATEGORIES = [
 ]
 
 CSS = """
-window, .app-shell { background-color: #090d16; color: #e2e8f0; }
+window, .app-shell, scrolledwindow, viewport, list, stack {
+    background-color: #090d16;
+    color: #e2e8f0;
+}
+box, listbox { background-color: transparent; }
 .topbar { background-color: #0f172a; border-bottom: 1px solid rgba(148, 163, 184, 0.16); padding: 16px; }
 .brand { color: #4ade80; font-size: 19px; font-weight: bold; }
-.subtitle, .muted { color: #94a3b8; }
+.subtitle, .muted, listbox row .muted, listbox row.installed .muted { color: #94a3b8; }
 .sidebar { background-color: #0b1220; border-right: 1px solid rgba(148, 163, 184, 0.12); padding: 16px; }
+button {
+    background-image: none;
+    background-color: #131c2e;
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 8px;
+    padding: 8px 14px;
+}
+button:hover {
+    background-color: #1e293b;
+    border-color: #4ade80;
+}
 .category { background: transparent; color: #cbd5e1; border: 0; border-radius: 8px; padding: 10px 12px; }
 .category:hover, .category.active { background-color: #131c2e; color: #4ade80; }
-listbox { background-color: transparent; }
 listbox row {
     background-color: #131c2e;
     border: 1px solid rgba(148, 163, 184, 0.16);
@@ -54,7 +69,11 @@ listbox row:hover {
     border-color: #4ade80;
 }
 .card { background-color: transparent; padding: 16px; }
-.card-title { color: #f1f5f9; font-size: 15px; font-weight: bold; }
+.card-title, listbox row .card-title, listbox row.installed .card-title {
+    color: #f8fafc;
+    font-size: 15px;
+    font-weight: bold;
+}
 .status { color: #4ade80; font-weight: bold; }
 .badge {
     border-radius: 10px;

@@ -116,7 +116,7 @@ class GuiDispatchTests(unittest.TestCase):
             with self.assertRaises(SystemExit) as exit_error:
                 dinstall.main(["--version"])
         self.assertEqual(exit_error.exception.code, 0)
-        stdout.write.assert_called_once_with("dinstall 2.1.0\n")
+        stdout.write.assert_called_once_with("dinstall 2.1.1\n")
 
 
 if __name__ == "__main__":

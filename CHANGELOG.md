@@ -2,6 +2,12 @@
 
 Wszystkie istotne zmiany w projekcie **dinstall** są dokumentowane w tym pliku.
 
+## [v2.1.1] — 2026-12-13
+
+### Poprawki
+- Usunięto białe tło wokół listy pakietów i panelu bocznego w GTK 3 poprzez jawne ustawienie ciemnego tła dla `scrolledwindow`, `viewport`, `list`, `stack` i `box`.
+- Naprawiono kontrast tytułu (`#f8fafc`) i opisu (`#94a3b8`) na zainstalowanych pakietach oraz ujednolicono ciemny styl przycisków (`#131c2e` / `#1e293b`).
+
 ## [v2.1.0] — 2026-12-13
 
 ### Nowości

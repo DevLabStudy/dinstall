@@ -1,3 +1,9 @@
+dinstall (2.1.1-1) unstable; urgency=medium
+
+  * Fix GTK 3 CSS dark background for scrolledwindow/viewport/list/stack/buttons and text contrast on installed packages.
+
+ -- DevLabStudy <devlabstudy@devlabstudy.ovh>  Sun, 13 Dec 2026 22:22:00 +0100
+
 dinstall (2.1.0-1) unstable; urgency=medium
 
   * Add self-update system (updater.py, --check-update/--update CLI flags, and GTK 3 update banner).
