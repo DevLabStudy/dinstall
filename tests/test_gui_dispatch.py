@@ -57,6 +57,15 @@ class GuiDispatchTests(unittest.TestCase):
         with patch.dict(sys.modules, {"system_integration": fake_integration}):
             self.assertEqual(dinstall.main(["--uninstall"]), 0)
 
+    def test_version_flag_reports_release_version_without_detecting_system(self):
+        with patch("dinstall.detect_system", side_effect=AssertionError("system detection not expected")), patch(
+            "sys.stdout"
+        ) as stdout:
+            with self.assertRaises(SystemExit) as exit_error:
+                dinstall.main(["--version"])
+        self.assertEqual(exit_error.exception.code, 0)
+        stdout.write.assert_called_once_with("dinstall 2.0.1\n")
+
 
 if __name__ == "__main__":
     unittest.main()

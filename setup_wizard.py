@@ -15,7 +15,7 @@ from gi.repository import GLib, Gtk
 from system_integration import request
 
 
-VERSION = "2.0.0"
+VERSION = "2.0.1"
 CSS = """
 window, .wizard-shell { background-color: #090d16; color: #e2e8f0; }
 .hero { background-color: #0f172a; border-bottom: 1px solid rgba(148,163,184,0.15); }
@@ -174,7 +174,7 @@ class SetupWizard(Gtk.Window):
         self.busy = False
         self.progress.hide()
         self.step_label.set_text("")
-        self.error_label.set_text("Nie udało się zainstalować dinstall: {}".format(message))
+        self.error_label.set_text("Nie udało się zainstalować dinstall.\n{}".format(message))
         self.continue_button.set_sensitive(True)
         self.cancel_button.set_sensitive(True)
         return False

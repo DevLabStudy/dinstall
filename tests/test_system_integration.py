@@ -100,6 +100,25 @@ class SystemIntegrationTests(unittest.TestCase):
             self.assertTrue(captured["staged"])
             self.assertEqual(captured["image"], b"from fuse mount")
             self.assertEqual(captured["command"][0], "/usr/bin/pkexec")
+            self.assertTrue(str(captured["command"][-1]).startswith("/tmp/dinstall-setup-"))
+
+    def test_request_reports_pkexec_cancellation(self):
+        result = subprocess.CompletedProcess(["pkexec"], 126, "", "")
+        with patch("system_integration.shutil.which", return_value="/usr/bin/pkexec"), patch(
+            "system_integration.subprocess.run", return_value=result
+        ), patch("system_integration.os.geteuid", return_value=1000):
+            with self.assertRaisesRegex(RuntimeError, "Autoryzacja została anulowana"):
+                system_integration.request("uninstall")
+
+    def test_request_reports_missing_polkit_agent(self):
+        result = subprocess.CompletedProcess(
+            ["pkexec"], 1, "", "Error executing command as another user: No authentication agent found."
+        )
+        with patch("system_integration.shutil.which", return_value="/usr/bin/pkexec"), patch(
+            "system_integration.subprocess.run", return_value=result
+        ), patch("system_integration.os.geteuid", return_value=1000):
+            with self.assertRaisesRegex(RuntimeError, "Nie znaleziono agenta PolicyKit"):
+                system_integration.request("uninstall")
 
 
 if __name__ == "__main__":

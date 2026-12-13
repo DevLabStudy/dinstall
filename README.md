@@ -5,14 +5,15 @@ systemowymi menedżerami APT, DNF, YUM, Pacman i Zypper. W środowisku graficzny
 uruchamia nowoczesny interfejs GTK 3; w terminalu zachowuje dotychczasowe TUI
 i polecenia CLI. Strona projektu: <https://dinstall.devlabstudy.ovh/>.
 
-## Wydanie v2.0.0
+## Wydanie v2.0.1
 
-Wersja 2.0.0 łączy GUI GTK 3 z zachowanym CLI/TUI, dodaje kreator integracji
-AppImage i deinstalację systemową przez PolicyKit. Wydanie publikuje trzy
+Wersja 2.0.1 naprawia zgodność bibliotek Pythona w AppImage na Debianie 12,
+integrację obrazu FUSE przez PolicyKit oraz instalator sieciowy. Zachowuje
+GUI GTK 3, CLI/TUI, kreator AppImage i deinstalację systemową. Wydanie publikuje trzy
 pliki: `dinstall-x86_64.AppImage`, `dinstall_amd64.deb` oraz `SHA256SUMS.txt`.
 Szczegóły i najnowsze pobrania: <https://dinstall.devlabstudy.ovh/>.
 
-1. AppImage: pobierz z [GitHub Releases](https://github.com/DevLabStudy/dinstall/releases/tag/v2.0.0),
+1. AppImage: pobierz z [GitHub Releases](https://github.com/DevLabStudy/dinstall/releases/tag/v2.0.1),
    uruchom `chmod +x dinstall-x86_64.AppImage`, a następnie kliknij plik.
    Kreator umożliwia integrację z menu lub pojedyncze uruchomienie portable.
 2. Debian/Ubuntu: pobierz `dinstall_amd64.deb` i uruchom
@@ -22,7 +23,7 @@ Szczegóły i najnowsze pobrania: <https://dinstall.devlabstudy.ovh/>.
 
 Sumy plików wydania sprawdzisz przez `sha256sum -c SHA256SUMS.txt`. Wydanie
 można odtworzyć z repozytorium poleceniami `./packaging/build-deb.sh` i
-`./scripts/build-appimage.sh`; tag `v2.0.0` uruchamia oba buildy i publikację
+`./scripts/build-appimage.sh`; tag `v2.0.1` uruchamia oba buildy i publikację
 na GitHub Releases.
 
 ## Podgląd GUI
@@ -161,7 +162,7 @@ i `SHA256SUMS.txt`.
 
 Artefakty pojawią się w `dist/`:
 
-- `dinstall_2.0.0_all.deb` — wersjonowany pakiet,
+- `dinstall_2.0.1_all.deb` — wersjonowany pakiet,
 - `dinstall_amd64.deb` — paczka dla użytkowników Debiana/Ubuntu,
 - `dinstall_latest_all.deb` — zgodna wstecz nazwa dla instalatora,
 - `dinstall-x86_64.AppImage` i `dinstall-x86_64.AppImage.sha256`.

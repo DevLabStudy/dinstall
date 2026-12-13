@@ -23,6 +23,7 @@ except ImportError:
 
 
 MANAGERS = ("apt", "dnf", "yum", "pacman", "zypper")
+VERSION = "2.0.1"
 
 
 def load_bundles(path: Optional[Path] = None) -> List[Dict[str, object]]:
@@ -324,6 +325,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--gui", action="store_true", help="uruchom graficzny interfejs GTK")
     mode.add_argument("--cli", "--tui", action="store_true", help="uruchom interfejs tekstowy")
+    parser.add_argument("--version", action="version", version="dinstall {}".format(VERSION))
     parser.add_argument("--install-wizard", action="store_true", help="uruchom kreator instalacji")
     parser.add_argument("--uninstall", action="store_true", help="usuń instalację systemową dinstall")
     commands = parser.add_subparsers(dest="command")

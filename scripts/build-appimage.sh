@@ -51,9 +51,6 @@ download_tool \
     "https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage" \
     "$CACHE_DIR/linuxdeploy-x86_64.AppImage"
 download_tool \
-    "https://raw.githubusercontent.com/linuxdeploy/linuxdeploy-plugin-gtk/master/linuxdeploy-plugin-gtk.sh" \
-    "$CACHE_DIR/linuxdeploy-plugin-gtk.sh"
-download_tool \
     "https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage" \
     "$CACHE_DIR/appimagetool-x86_64.AppImage"
 
@@ -70,6 +67,38 @@ install -m 755 "$PYTHON_BIN" "$APPDIR/usr/bin/python3"
 cp -a "$STDLIB/." "$APPDIR/usr/lib/python$PYTHON_VERSION/"
 GI_DIR="$(dirname "$GI_PATH")"
 cp -a "$GI_DIR" "$APPDIR/usr/lib/python3/dist-packages/gi"
+
+copy_python_runtime_library() {
+    local source="$1"
+    local resolved real_name source_name
+    resolved="$(readlink -f "$source")"
+    real_name="$(basename "$resolved")"
+    source_name="$(basename "$source")"
+    install -m 755 "$resolved" "$APPDIR/usr/lib/$real_name"
+    if [[ "$source_name" != "$real_name" ]]; then
+        ln -sfn "$real_name" "$APPDIR/usr/lib/$source_name"
+    fi
+}
+
+while IFS= read -r library; do
+    [[ -n "$library" && -e "$library" ]] || continue
+    library_name="$(basename "$library")"
+    case "$library_name" in
+        libc.so*|libm.so*|libdl.so*|libpthread.so*|libstdc++.so*|libgcc_s.so*|\
+        libglib-2.0.so*|libgtk-3.so*|libgdk-3.so*|libgio-2.0.so*|libgobject-2.0.so*)
+            continue
+            ;;
+        libexpat.so.1*|libffi.so*|libz.so*|libssl.so*|libcrypto.so*|libpython3*.so*)
+            copy_python_runtime_library "$library"
+            ;;
+    esac
+done < <(
+    for object in "$PYTHON_BIN" "$STDLIB"/lib-dynload/*.so; do
+        [[ -f "$object" ]] || continue
+        ldd "$object" 2>/dev/null | awk '/=> \// { print $3 } /^[[:space:]]*\// { print $1 }'
+    done | sort -u
+)
+
 install -m 755 "$ROOT_DIR/dinstall.py" "$APPDIR/usr/lib/dinstall/dinstall.py"
 install -m 644 \
     "$ROOT_DIR/detect.py" \
@@ -113,13 +142,11 @@ chmod 755 "$APPDIR/AppRun"
 
 export PATH="$CACHE_DIR:$PATH"
 export APPIMAGE_EXTRACT_AND_RUN=1
-export DEPLOY_GTK_VERSION=3
 "$CACHE_DIR/linuxdeploy-x86_64.AppImage" \
     --appdir "$APPDIR" \
     --executable "$APPDIR/usr/bin/python3" \
     --desktop-file "$APPDIR/usr/share/applications/dinstall.desktop" \
-    --icon-file "$APPDIR/usr/share/icons/hicolor/scalable/apps/dinstall.svg" \
-    --plugin gtk
+    --icon-file "$APPDIR/usr/share/icons/hicolor/scalable/apps/dinstall.svg"
 
 "$CACHE_DIR/appimagetool-x86_64.AppImage" "$APPDIR" "$OUTPUT"
 chmod 755 "$OUTPUT"

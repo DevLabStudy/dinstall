@@ -135,9 +135,9 @@ def request(action: str, source: Optional[Path] = None) -> None:
             raise RuntimeError("Nie znaleziono pkexec; instalacja systemowa wymaga PolicyKit.")
         command_prefix = [pkexec, str(python)]
 
-    with tempfile.TemporaryDirectory(prefix="dinstall-system-") as temporary_dir:
+    with tempfile.TemporaryDirectory(prefix="dinstall-setup-", dir="/tmp") as temporary_dir:
         staging = Path(temporary_dir)
-        staged_helper = staging / "system_integration.py"
+        staged_helper = staging / "install.py"
         shutil.copyfile(helper, staged_helper)
         staged_helper.chmod(0o644)
         command = command_prefix + [str(staged_helper), action]
@@ -166,6 +166,23 @@ def request(action: str, source: Optional[Path] = None) -> None:
         result = subprocess.run(command, capture_output=True, text=True, check=False)
         if result.returncode:
             detail = result.stderr.strip() or result.stdout.strip()
+            normalized_detail = detail.lower()
+            if any(
+                marker in normalized_detail
+                for marker in (
+                    "no authentication agent",
+                    "no polkit agent",
+                    "authentication agent is",
+                    "no session for cookie",
+                )
+            ):
+                raise RuntimeError(
+                    "Nie znaleziono agenta PolicyKit. Uruchom graficzną sesję z aktywnym agentem polkit."
+                )
+            if result.returncode in (126, 130):
+                raise RuntimeError(
+                    "Autoryzacja została anulowana. Potwierdź instalację w oknie PolicyKit, aby kontynuować."
+                )
             raise RuntimeError(detail or "Operacja systemowa została anulowana lub zakończyła się błędem.")
 
 
