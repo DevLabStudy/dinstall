@@ -600,6 +600,64 @@
         </div>
       </div>
     </section>
+
+    <section class="section" id="changelog">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="section-kicker">Historia wersji i zmian</span>
+          <h2>Oś czasu wydań</h2>
+          <p>Przegląd zmian w kolejnych wersjach projektu <code>dinstall</code>.</p>
+        </div>
+        <div class="cards" style="display:grid;gap:16px;">
+          <article class="card" style="background:#131c2e;border:1px solid rgba(148,163,184,0.16);border-radius:12px;padding:20px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="color:#4ade80;font-size:1.1rem;">v2.0.6</strong>
+              <span style="color:#94a3b8;font-size:0.85rem;">2026-12-13</span>
+            </div>
+            <ul style="margin:0;padding-left:18px;color:#cbd5e1;line-height:1.6;">
+              <li>Nowoczesny ciemny motyw GTK 3 (<code>#090d16</code> / <code>#131c2e</code> / <code>#4ade80</code>) oraz badge <code>APT</code>, <code>BUNDLE</code> i <code>ZAINSTALOWANO</code>.</li>
+              <li>Naprawa wyszukiwarki GUI: filtrowanie <code>catalog.json</code> i <code>bundles.json</code> oraz asynchroniczne <code>apt-cache search</code> z debounce 250 ms i ikoną czyszczenia.</li>
+            </ul>
+          </article>
+          <article class="card" style="background:#131c2e;border:1px solid rgba(148,163,184,0.16);border-radius:12px;padding:20px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="color:#4ade80;font-size:1.1rem;">v2.0.5</strong>
+              <span style="color:#94a3b8;font-size:0.85rem;">2026-12-13</span>
+            </div>
+            <ul style="margin:0;padding-left:18px;color:#cbd5e1;line-height:1.6;">
+              <li>Poprawka inicjalizacji i odstępów <code>Gtk.ListBox</code> w GTK 3 oraz headless test startu GUI.</li>
+            </ul>
+          </article>
+          <article class="card" style="background:#131c2e;border:1px solid rgba(148,163,184,0.16);border-radius:12px;padding:20px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="color:#4ade80;font-size:1.1rem;">v2.0.4</strong>
+              <span style="color:#94a3b8;font-size:0.85rem;">2026-12-13</span>
+            </div>
+            <ul style="margin:0;padding-left:18px;color:#cbd5e1;line-height:1.6;">
+              <li>Przekierowanie katalogów XDG w trybie <code>--portable</code> dla AppImage oraz poprawka uruchamiania GUI.</li>
+            </ul>
+          </article>
+          <article class="card" style="background:#131c2e;border:1px solid rgba(148,163,184,0.16);border-radius:12px;padding:20px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="color:#4ade80;font-size:1.1rem;">v2.0.1</strong>
+              <span style="color:#94a3b8;font-size:0.85rem;">2026-12-13</span>
+            </div>
+            <ul style="margin:0;padding-left:18px;color:#cbd5e1;line-height:1.6;">
+              <li>Naprawa kompatybilności <code>libexpat</code> w AppImage na Debianie 12, usprawnienie <code>pkexec</code> dla FUSE oraz poprawki <code>install.sh</code>.</li>
+            </ul>
+          </article>
+          <article class="card" style="background:#131c2e;border:1px solid rgba(148,163,184,0.16);border-radius:12px;padding:20px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="color:#4ade80;font-size:1.1rem;">v2.0.0</strong>
+              <span style="color:#94a3b8;font-size:0.85rem;">2026-12-13</span>
+            </div>
+            <ul style="margin:0;padding-left:18px;color:#cbd5e1;line-height:1.6;">
+              <li>Pierwsze wydanie desktopowego GUI GTK 3, paczki AppImage, obsługi bundli oraz strony projektu.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
